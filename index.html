@@ -2098,7 +2098,7 @@ html[data-theme="dark"] .setup-row.done .setup-tick{color:#0f1719}
           </form>
           <div class="auth-message" id="auth-message" role="status" aria-live="polite"></div>
           <button class="auth-secondary" type="button" onclick="window.fpShowChildGate()">Child joining a family?</button>
-          <p class="auth-small" id="auth-version-label">Version 2.38 · build 2026-11-29.1</p>
+          <p class="auth-small" id="auth-version-label">Version 2.40 · build 2026-11-29.3</p>
           <p class="auth-small">Each adult or family member has their own account. Signing in with Google skips the email check. If you use an email and password instead, verify your email first. Then create a household or join one with an invitation code.</p>
         </div>
 
@@ -2768,7 +2768,7 @@ html[data-theme="dark"] .setup-row.done .setup-tick{color:#0f1719}
     <!-- Account page -->
     <div id="view-account" class="view">
         <section class="card acct-head">
-            <div class="acct-head-text"><div class="card-title">⚙️ Account</div><p class="tool-note" id="app-version-label">Version 2.38 · build 2026-11-29.1</p></div>
+            <div class="acct-head-text"><div class="card-title">⚙️ Account</div><p class="tool-note" id="app-version-label">Version 2.40 · build 2026-11-29.3</p></div>
             <button type="button" class="tool-btn secondary acct-signout" onclick="fpSignOut()">Sign out</button>
         </section>
 <div class="calendar-main-tabs" role="tablist" aria-label="Account sections" id="account-tabs">
@@ -4902,7 +4902,7 @@ function fpRenderFeedBox(){
   const mk=(tag,cls,text)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(text!=null)e.textContent=text;return e;};
   const b=mk('button','tool-btn','Download calendar file');b.type='button';b.onclick=fpDownloadCalendarFile;
   box.append(mk('p','tool-note','One file with your upcoming events, bills, renewals and the next two weeks of dinners. Open it on your phone to add them to your calendar. Reminders: events 30 minutes before, bills the morning before and on the day, renewals a week before, dinner at 4pm.'),b,
-    mk('p','tool-note','It is a snapshot, so download it again after big changes. For a single entry, tap 📲 on it in the calendar.'));
+    mk('p','tool-note','It is a snapshot, so download it again after big changes.'));
 }
 window.fpDownloadCalendarFile=fpDownloadCalendarFile;
 
@@ -5562,34 +5562,6 @@ function fpIcsFold(line) {
     for (const ch of line) { const b = enc.encode(ch).length; if (bytes + b > 73) { out += cur + '\r\n '; cur = ''; bytes = 1; } cur += ch; bytes += b; }
     return out + cur;
 }
-function fpEventIcs(dateKey, ev) {
-    const p2 = n => String(n).padStart(2, '0'), d = dateKey.replace(/-/g, '');
-    const title = String(ev.title || '').replace(/\s*\[(yearly|birthday)\]\s*/gi, '').trim() || 'FamilyPlan event';
-    const yearly = /\[(yearly|birthday)\]/i.test(ev.title || '');
-    const stamp = new Date().toISOString().replace(/[-:]/g, '').replace(/\.\d+Z$/, 'Z');
-    const lines = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//FamilyPlan//EN', 'CALSCALE:GREGORIAN', 'METHOD:PUBLISH', 'BEGIN:VEVENT',
-        `UID:${fpSafeId(ev.eventId || dateKey + '-' + title)}@familyplan`, `DTSTAMP:${stamp}`];
-    if (ev.time) {
-        const [h, m] = ev.time.split(':').map(Number);
-        const end = ev.endTime ? ev.endTime.replace(':', '') + '00' : (h + 1 >= 24 ? '235900' : p2(h + 1) + p2(m) + '00');
-        lines.push(`DTSTART:${d}T${ev.time.replace(':', '')}00`, `DTEND:${d}T${end}`);
-    } else {
-        const next = new Date(dateKey + 'T00:00:00'); next.setDate(next.getDate() + 1);
-        lines.push(`DTSTART;VALUE=DATE:${d}`, `DTEND;VALUE=DATE:${next.getFullYear()}${p2(next.getMonth() + 1)}${p2(next.getDate())}`);
-    }
-    lines.push(`SUMMARY:${fpIcsEscape(title)}`);
-    if (yearly) lines.push('RRULE:FREQ=YEARLY');
-    lines.push('BEGIN:VALARM', 'ACTION:DISPLAY', `DESCRIPTION:${fpIcsEscape(title)}`, ev.time ? 'TRIGGER:-PT30M' : 'TRIGGER;RELATED=START:PT9H', 'END:VALARM', 'END:VEVENT', 'END:VCALENDAR');
-    return lines.map(fpIcsFold).join('\r\n') + '\r\n';
-}
-function fpDownloadIcs(dateKey, idx) {
-    const ev = (calendarEvents[dateKey] || [])[idx]; if (!ev) return;
-    const url = URL.createObjectURL(new Blob([fpEventIcs(dateKey, ev)], { type: 'text/calendar;charset=utf-8' }));
-    const a = document.createElement('a'); a.href = url;
-    a.download = (String(ev.title || 'event').replace(/\[[^\]]*\]/g, '').replace(/[^\w\- ]+/g, '').trim().slice(0, 40) || 'event') + '.ics';
-    document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 4000);
-    showToast('Opening in your calendar app…');
-}
 function fpTimeRange(ev) {
     const a = fpFormatTime(ev && ev.time); if (!a) return '';
     const b = fpFormatTime(ev.endTime); return b ? `${a}–${b}` : a;
@@ -5858,7 +5830,6 @@ function openDayPopover(dateKey, dayNum) {
                 <div style="display:flex; align-items:center; gap:6px;">
               <span class="compact-scoped-tag bg-${fpAssigneeStyle(ev.who)}">${escapeToolText(fpDisplayAssignee(ev.who))}</span>
                     ${fpCanWriteCategory('calendar') ? `<button class="action-btn" type="button" title="Edit event" aria-label="Edit ${escapeToolText(ev.title)}" onclick="openEditEvent('${fpSafeId(dateKey)}', ${ev._i})">✏️</button>` : ''}
-                    <button class="action-btn" type="button" title="Add to phone calendar" aria-label="Add ${escapeToolText(ev.title)} to phone calendar" onclick="fpDownloadIcs('${fpSafeId(dateKey)}', ${ev._i})">📲</button>
                     <button class="action-btn delete-btn" onclick="deleteCalEvent('${fpSafeId(dateKey)}', ${ev._i}, '${fpSafeId(ev.eventId)}'); openDayPopover('${fpSafeId(dateKey)}', ${dayNum});">✕</button>
                 </div>
             </div>
@@ -6486,15 +6457,7 @@ function setTodoScope(scope) {
     if (todoPanel) todoPanel.style.display = isGift ? 'none' : 'block';
     if (giftPanel) giftPanel.style.display = isGift ? 'block' : 'none';
     if (choresPanel) choresPanel.style.display = activeTodoScope === 'family' ? 'block' : 'none';
-    const clearButton = document.getElementById('todo-clear-completed');
-    if (clearButton) {
-        const completedCount = isGift ? 0 : (activeTodoScope === 'private'
-            ? privateTodosData.filter(task => task.done).length
-            : todosData.filter(task => task.done && filterItem(task.who)).length);
-        clearButton.style.display = isGift ? 'none' : '';
-        clearButton.disabled = completedCount === 0;
-        clearButton.textContent = completedCount ? `Clear completed (${completedCount})` : 'Clear completed';
-    }
+    updateClearCompletedButton();
     const note = document.getElementById('todo-scope-note');
     const input = document.getElementById('todo-quick-input');
     if (note) note.textContent = activeTodoScope === 'private'
@@ -6805,6 +6768,18 @@ async function changeTodoAssignee(idx) {
 // Kept for any older callers
 function editTodoItem(idx) { startTodoEdit(idx); }
 
+function updateClearCompletedButton() {
+    const button = document.getElementById('todo-clear-completed');
+    if (!button) return;
+    const isGift = activeTodoScope === 'gift';
+    const completedCount = isGift ? 0 : (activeTodoScope === 'private'
+        ? privateTodosData.filter(task => task.done).length
+        : todosData.filter(task => task.done && filterItem(task.who)).length);
+    button.style.display = isGift ? 'none' : '';
+    button.disabled = completedCount === 0;
+    button.textContent = completedCount ? `Clear completed (${completedCount})` : 'Clear completed';
+}
+
 async function clearCompletedTodos() {
     if (activeTodoScope === 'private') {
         const completed = privateTodosData.filter(item => item.done);
@@ -6855,6 +6830,7 @@ function renderTodos() {
         if (choresPanel) choresPanel.style.display = 'none';
         if (clearButton) clearButton.style.display = 'none';
         renderWishlist();
+        updateClearCompletedButton();
         return;
     }
     const todoPanel = document.getElementById('todo-content-panel');
@@ -6889,6 +6865,7 @@ function renderTodos() {
     syncTodoDateLabel();
     if (activeTodoScope === 'private') {
         renderPrivateTodos(container);
+        updateClearCompletedButton();
         return;
     }
     const shared = todosData.map((task, idx) => ({ task, idx })).filter(({ task }) => filterItem(task.who)).sort((a, b) => Number(!!a.task.done) - Number(!!b.task.done));
@@ -6908,6 +6885,7 @@ function renderTodos() {
                     ${t.isEditing ? '' : `<button type="button" class="todo-edit-btn" onclick="startTodoEdit(${idx})" aria-label="Edit task: ${escapeToolText(t.text || 'task')}" title="Edit task">✏️</button>`}
                 </div>`;
         }).join('');
+    updateClearCompletedButton();
 }
 function addWatchlistItem(type) {
     const inputId = type === 'cinema' ? 'cinema-quick-input' : 'home-quick-input';
