@@ -2030,6 +2030,11 @@ html[data-theme="dark"] .setup-row.done .setup-tick{color:#0f1719}
 .parcel-arrived { margin-top:10px; }
 .parcel-arrived summary { cursor:pointer; font-weight:700; color:var(--muted); min-height:40px; display:flex; align-items:center; }
 #dash-parcels .parcel-row { padding:8px 0; }
+
+/* Notifications settings */
+.notif-sub { margin:14px 0 4px; font-size:.95rem; }
+.notif-row { display:flex; align-items:center; gap:12px; min-height:44px; font-weight:700; }
+.notif-when { display:grid; grid-template-columns:1fr 1fr; gap:8px; margin:4px 0 6px; }
 </style>
 </head>
 <body>
@@ -2098,7 +2103,7 @@ html[data-theme="dark"] .setup-row.done .setup-tick{color:#0f1719}
           </form>
           <div class="auth-message" id="auth-message" role="status" aria-live="polite"></div>
           <button class="auth-secondary" type="button" onclick="window.fpShowChildGate()">Child joining a family?</button>
-          <p class="auth-small" id="auth-version-label">Version 2.41 · build 2026-11-29.4</p>
+          <p class="auth-small" id="auth-version-label">Version 2.42 · build 2026-11-29.5</p>
           <p class="auth-small">Each adult or family member has their own account. Signing in with Google skips the email check. If you use an email and password instead, verify your email first. Then create a household or join one with an invitation code.</p>
         </div>
 
@@ -2768,7 +2773,7 @@ html[data-theme="dark"] .setup-row.done .setup-tick{color:#0f1719}
     <!-- Account page -->
     <div id="view-account" class="view">
         <section class="card acct-head">
-            <div class="acct-head-text"><div class="card-title">⚙️ Account</div><p class="tool-note" id="app-version-label">Version 2.41 · build 2026-11-29.4</p></div>
+            <div class="acct-head-text"><div class="card-title">⚙️ Account</div><p class="tool-note" id="app-version-label">Version 2.42 · build 2026-11-29.5</p></div>
             <button type="button" class="tool-btn secondary acct-signout" onclick="fpSignOut()">Sign out</button>
         </section>
 <div class="calendar-main-tabs" role="tablist" aria-label="Account sections" id="account-tabs">
@@ -2836,6 +2841,33 @@ html[data-theme="dark"] .setup-row.done .setup-tick{color:#0f1719}
                 <button type="button" class="cal-main-tab" data-theme-choice="auto" onclick="fpSetTheme('auto')">Auto</button>
             </div>
         </section>
+        <section class="tool-section" id="notifications-section" data-acct="me">
+            <h3>🔔 Notifications</h3>
+            <p class="tool-note" id="notif-status">Checking…</p>
+            <div class="account-actions">
+                <button type="button" class="tool-btn" id="notif-enable" onclick="fpEnableNotifications()" style="display:none;">Enable on this phone</button>
+                <button type="button" class="tool-btn secondary" id="notif-test" onclick="fpSendLocalTest()" style="display:none;">Send test</button>
+                <button type="button" class="tool-btn secondary" id="notif-disable" onclick="fpDisableNotifications()" style="display:none;">Turn off on this phone</button>
+            </div>
+            <div id="notif-reminders" style="display:none;">
+                <h4 class="notif-sub">Reminders</h4>
+                <label class="notif-row">
+                    <input type="checkbox" id="notif-meal-on" class="compact-scoped-checkbox" onchange="fpSaveNotifSettings()">
+                    <span>Plan the week's meals</span>
+                </label>
+                <div class="notif-when">
+                    <label class="field-stack"><span>Day</span>
+                        <select id="notif-meal-day" class="form-select" onchange="fpSaveNotifSettings()">
+                            <option value="1">Monday</option><option value="2">Tuesday</option><option value="3">Wednesday</option>
+                            <option value="4">Thursday</option><option value="5">Friday</option><option value="6">Saturday</option>
+                            <option value="0" selected>Sunday</option>
+                        </select>
+                    </label>
+                    <label class="field-stack"><span>Time</span><input type="time" id="notif-meal-time" class="form-input" value="17:00" onchange="fpSaveNotifSettings()"></label>
+                </div>
+                <p class="tool-note" id="notif-saved" aria-live="polite"></p>
+            </div>
+        </section>
         <section class="tool-section" id="calendar-feed-section" data-acct="data">
             <h3>🗓️ Phone calendar &amp; reminders</h3>
             <p class="tool-note">Keep events, bills, renewals and dinners in your phone's own calendar, with reminders. Download them as a calendar file.</p>
@@ -2901,6 +2933,7 @@ html[data-theme="dark"] .setup-row.done .setup-tick{color:#0f1719}
     <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-messaging-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-check-compat.js"></script>
 <script>
 // Firebase initialisation. The web API key identifies the project; access is controlled by Firebase Auth and Firestore Rules.
@@ -4784,7 +4817,7 @@ async function fpApproveJoinRequest(uid,approve){
 }
 window.fpApproveJoinRequest=fpApproveJoinRequest;
 
-const FP_VERSION='2.41',FP_BUILD='2026-11-29.4';
+const FP_VERSION='2.42',FP_BUILD='2026-11-29.5';
 // ================= Problem log =================
 // Keeps the last 50 problems on this phone. Adults also send a short note (error text and screen name only,
 // never lists, names of entries or email addresses) so the household owner can see what is going wrong.
@@ -5093,8 +5126,151 @@ document.addEventListener('keydown',e=>{const t=e.target;if((e.key==='Enter'||e.
 (function(){let timer=null;const run=()=>{timer=null;try{fpA11yPass();fpIconifyHeadings();}catch(e){}};
   new MutationObserver(()=>{try{fpIconifyHeadings();}catch(e){}if(!timer)timer=setTimeout(run,250);}).observe(document.body,{childList:true,subtree:true});
   window.addEventListener('load',()=>{run();let t='household';try{t=sessionStorage.getItem('fp_acct_tab')||'household';}catch(e){}fpSetAccountTab(t);});})();
+
+// ---------------------------------------------------------------------------
+// PUSH NOTIFICATIONS (Account > Me > Notifications)
+// The page only holds the PUBLIC web push key. Sending is done by a scheduled
+// Cloudflare Worker that holds the private key as a secret.
+// ---------------------------------------------------------------------------
+const FP_VAPID_PUBLIC_KEY = '';   // Firebase Console > Project settings > Cloud Messaging > Web Push certificates > "Key pair" (the public one)
+const FP_PUSH_TOKEN_KEY = 'fam_push_token';
+let fpNotifLoadedFor = null;
+
+function fpIsIos() { return /iphone|ipad|ipod/i.test(navigator.userAgent); }
+function fpIsStandalone() { return (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) || navigator.standalone === true; }
+function fpPushSupported() {
+    try {
+        return !!(window.isSecureContext && 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window
+            && window.firebase && firebase.messaging && firebase.messaging.isSupported());
+    } catch (e) { return false; }
+}
+function fpNotifRef() {
+    return firebaseDb.collection('users').doc(firebaseUser.uid).collection('notifications').doc('settings');
+}
+function fpNotifEls() {
+    const $ = id => document.getElementById(id);
+    return { status: $('notif-status'), enable: $('notif-enable'), test: $('notif-test'), disable: $('notif-disable'), reminders: $('notif-reminders'),
+             mealOn: $('notif-meal-on'), mealDay: $('notif-meal-day'), mealTime: $('notif-meal-time'), saved: $('notif-saved') };
+}
+
+function fpRenderNotifications() {
+    const el = fpNotifEls();
+    if (!el.status) return;
+    const show = (node, on) => { if (node) node.style.display = on ? '' : 'none'; };
+    show(el.enable, false); show(el.test, false); show(el.disable, false); show(el.reminders, false);
+
+    if (typeof firebaseUser === 'undefined' || !firebaseUser || !firebaseDb) { el.status.textContent = 'Sign in to manage notifications.'; return; }
+    if (!fpPushSupported()) {
+        el.status.textContent = (fpIsIos() && !fpIsStandalone())
+            ? 'On iPhone, add FamilyPlan to your Home Screen first (Share, then Add to Home Screen), then open it from there.'
+            : "This browser can't receive push notifications.";
+        return;
+    }
+    if (!FP_VAPID_PUBLIC_KEY) { el.status.textContent = "Notifications aren't switched on for this app yet. The site owner needs to add the public web push key."; return; }
+    if (Notification.permission === 'denied') { el.status.textContent = "Blocked for this site. Allow notifications in your phone's site settings, then come back."; return; }
+
+    const hasToken = !!localStorage.getItem(FP_PUSH_TOKEN_KEY) && Notification.permission === 'granted';
+    if (hasToken) {
+        el.status.textContent = 'On for this phone. Choose what you want to be reminded about.';
+        show(el.test, true); show(el.disable, true); show(el.reminders, true);
+        fpLoadNotifSettings();
+    } else {
+        el.status.textContent = 'Off for this phone. Turn on to get reminders even when the app is closed.';
+        show(el.enable, true);
+    }
+}
+
+async function fpLoadNotifSettings(force) {
+    if (!firebaseUser || !firebaseDb) return;
+    if (!force && fpNotifLoadedFor === firebaseUser.uid) return;
+    fpNotifLoadedFor = firebaseUser.uid;
+    const el = fpNotifEls();
+    try {
+        const snap = await fpNotifRef().get();
+        const meal = snap.exists && snap.data().reminders && snap.data().reminders.mealPlan;
+        if (meal) {
+            el.mealOn.checked = !!meal.on;
+            el.mealDay.value = String(meal.day ?? 0);
+            el.mealTime.value = meal.time || '17:00';
+        }
+    } catch (e) { fpNotifLoadedFor = null; fpLogProblem('notifications load', e); }
+}
+
+async function fpEnableNotifications() {
+    const el = fpNotifEls();
+    try {
+        if (!fpPushSupported() || !FP_VAPID_PUBLIC_KEY) { fpRenderNotifications(); return; }
+        if (el.enable) el.enable.disabled = true;
+        const permission = await Notification.requestPermission();
+        if (permission !== 'granted') { showToast('Notifications were not allowed'); return; }
+        const registration = await navigator.serviceWorker.ready;
+        const token = await firebase.messaging().getToken({ vapidKey: FP_VAPID_PUBLIC_KEY, serviceWorkerRegistration: registration });
+        if (!token) throw new Error('No push token was returned');
+        localStorage.setItem(FP_PUSH_TOKEN_KEY, token);
+        await fpNotifRef().set({
+            tokens: firebase.firestore.FieldValue.arrayUnion(token),
+            tz: Intl.DateTimeFormat().resolvedOptions().timeZone || 'Europe/London',
+            updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+        }, { merge: true });
+        showToast('Notifications on for this phone');
+    } catch (e) {
+        fpLogProblem('notifications enable', e);
+        showToast('Could not turn on notifications');
+    } finally {
+        if (el.enable) el.enable.disabled = false;
+        fpRenderNotifications();
+    }
+}
+
+async function fpDisableNotifications() {
+    try {
+        const token = localStorage.getItem(FP_PUSH_TOKEN_KEY);
+        if (token && firebaseUser) {
+            await fpNotifRef().set({ tokens: firebase.firestore.FieldValue.arrayRemove(token), updatedAt: firebase.firestore.FieldValue.serverTimestamp() }, { merge: true });
+            try { await firebase.messaging().deleteToken(); } catch (e) { /* token may already be gone */ }
+        }
+        localStorage.removeItem(FP_PUSH_TOKEN_KEY);
+        showToast('Notifications off for this phone');
+    } catch (e) {
+        fpLogProblem('notifications disable', e);
+        showToast('Could not turn off notifications');
+    }
+    fpRenderNotifications();
+}
+
+async function fpSendLocalTest() {
+    try {
+        const registration = await navigator.serviceWorker.ready;
+        await registration.showNotification('FamilyPlan', { body: 'Test notification. This phone is ready for reminders.', icon: 'icon-192.png', tag: 'fp-test' });
+    } catch (e) {
+        fpLogProblem('notifications test', e);
+        showToast('Could not show a test notification');
+    }
+}
+
+async function fpSaveNotifSettings() {
+    const el = fpNotifEls();
+    if (!firebaseUser || !firebaseDb) return;
+    try {
+        await fpNotifRef().set({
+            reminders: { mealPlan: { on: !!el.mealOn.checked, day: Number(el.mealDay.value), time: el.mealTime.value || '17:00' } },
+            tz: Intl.DateTimeFormat().resolvedOptions().timeZone || 'Europe/London',
+            updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+        }, { merge: true });
+        if (el.saved) { el.saved.textContent = 'Saved ✓'; setTimeout(() => { if (el.saved.textContent === 'Saved ✓') el.saved.textContent = ''; }, 2000); }
+    } catch (e) {
+        fpLogProblem('notifications save', e);
+        if (el.saved) el.saved.textContent = 'Could not save. Check your connection and try again.';
+    }
+}
+window.fpEnableNotifications = fpEnableNotifications;
+window.fpDisableNotifications = fpDisableNotifications;
+window.fpSendLocalTest = fpSendLocalTest;
+window.fpSaveNotifSettings = fpSaveNotifSettings;
+
 function fpSetAccountTab(tab){
   if(!['household','me','data'].includes(tab))tab='household';
+  if(tab==='me'){try{fpRenderNotifications();}catch(e){}}
   document.querySelectorAll('#view-account [data-acct]').forEach(el=>{el.style.display=el.dataset.acct===tab?'':'none';});
   document.querySelectorAll('#account-tabs [data-acct-tab]').forEach(b=>{const on=b.dataset.acctTab===tab;b.classList.toggle('active',on);b.setAttribute('aria-selected',on?'true':'false');});
   try{sessionStorage.setItem('fp_acct_tab',tab);}catch(e){}
