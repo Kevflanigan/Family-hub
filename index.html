@@ -2008,6 +2008,28 @@ html[data-theme="dark"] .setup-row.done .setup-tick{color:#0f1719}
 .problem-row{padding:8px 0;border-top:1px solid var(--border,#e1ebe6);display:flex;flex-direction:column;gap:2px}
 .problem-row small{color:var(--muted);overflow-wrap:anywhere}
 #calendar-feed-box input{width:100%;margin:8px 0}
+
+/* Family chores groups and parcels */
+.chore-group { border-left:4px solid var(--grp,#245b67); }
+.chore-group-head { display:flex; align-items:center; gap:6px; }
+.chore-group-toggle { flex:1; min-width:0; display:flex; align-items:center; gap:8px; min-height:44px; padding:0; border:0; background:transparent; color:inherit; font:inherit; text-align:left; cursor:pointer; }
+.chore-chevron { width:14px; color:var(--muted); font-size:.9rem; }
+.chore-dot { width:11px; height:11px; flex:0 0 11px; border-radius:50%; background:var(--grp,#245b67); }
+.chore-name { font-weight:800; font-size:.95rem; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.chore-count { margin-left:auto; font-size:.78rem; color:var(--muted); white-space:nowrap; }
+.chore-menu-btn { min-width:40px; min-height:40px; font-size:1.3rem; color:var(--muted); }
+.parcel-form { display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-bottom:10px; align-items:end; }
+.parcel-form #parcel-title { grid-column:1 / -1; }
+.parcel-form .compact-scoped-add-btn { grid-column:1 / -1; width:100%; }
+.parcel-row { display:flex; align-items:center; gap:12px; padding:10px 2px; border-bottom:1px solid var(--border); }
+.parcel-row:last-child { border-bottom:0; }
+.parcel-main { flex:1; min-width:0; }
+.parcel-title { font-weight:700; font-size:1rem; overflow-wrap:anywhere; }
+.parcel-meta { display:flex; flex-wrap:wrap; align-items:center; gap:8px; margin-top:3px; font-size:.82rem; color:var(--muted); }
+.parcel-row.is-arrived .parcel-title { text-decoration:line-through; color:var(--muted); font-weight:600; }
+.parcel-arrived { margin-top:10px; }
+.parcel-arrived summary { cursor:pointer; font-weight:700; color:var(--muted); min-height:40px; display:flex; align-items:center; }
+#dash-parcels .parcel-row { padding:8px 0; }
 </style>
 </head>
 <body>
@@ -2076,7 +2098,7 @@ html[data-theme="dark"] .setup-row.done .setup-tick{color:#0f1719}
           </form>
           <div class="auth-message" id="auth-message" role="status" aria-live="polite"></div>
           <button class="auth-secondary" type="button" onclick="window.fpShowChildGate()">Child joining a family?</button>
-          <p class="auth-small" id="auth-version-label">Version 2.37 · build 2026-11-24.4</p>
+          <p class="auth-small" id="auth-version-label">Version 2.38 · build 2026-11-29.1</p>
           <p class="auth-small">Each adult or family member has their own account. Signing in with Google skips the email check. If you use an email and password instead, verify your email first. Then create a household or join one with an invitation code.</p>
         </div>
 
@@ -2392,6 +2414,13 @@ html[data-theme="dark"] .setup-row.done .setup-tick{color:#0f1719}
             </div>
             <div id="dash-schedule"></div>
         </section>
+        <section class="card" id="dash-parcels-card" style="display:none;">
+            <div class="card-title">
+                <span>📦 Parcels due this week</span>
+                <button type="button" class="action-btn" onclick="showView('shopping', document.getElementById('nav-btn-shopping')); setShoppingView('parcels');" style="font-size:.8rem;">All</button>
+            </div>
+            <div id="dash-parcels"></div>
+        </section>
         <section class="card">
             <div class="card-title">
                 <span>🍽️ What's for Dinner</span>
@@ -2463,13 +2492,27 @@ html[data-theme="dark"] .setup-row.done .setup-tick{color:#0f1719}
     <!-- VIEW 2: Shopping -->
     <div id="view-shopping" class="view">
         <div class="calendar-main-tabs" role="group" aria-label="Shopping view" style="display:flex;gap:8px;margin-bottom:14px;background:#e9f0ed;padding:5px;border-radius:14px;">
-            <button type="button" id="shopping-toggle-meals" class="cal-main-tab active" onclick="setShoppingView('meals')" aria-pressed="true" style="flex:1;">🍽️ Weekly meal plan</button>
-            <button type="button" id="shopping-toggle-list" class="cal-main-tab" onclick="setShoppingView('list')" aria-pressed="false" style="flex:1;">🛒 Shopping list</button>
+            <button type="button" id="shopping-toggle-meals" class="cal-main-tab active" onclick="setShoppingView('meals')" aria-pressed="true" style="flex:1;">🍽️ Meals</button>
+            <button type="button" id="shopping-toggle-list" class="cal-main-tab" onclick="setShoppingView('list')" aria-pressed="false" style="flex:1;">🛒 Shopping</button>
+            <button type="button" id="shopping-toggle-parcels" class="cal-main-tab" onclick="setShoppingView('parcels')" aria-pressed="false" style="flex:1;">📦 Parcels</button>
         </div>
         <div id="shopping-meals-panel">
             <section class="card" style="margin-bottom:0.8rem;">
                 <div class="card-header meal-planner-heading"><div class="card-title">🍽️ Meal Planner</div><div class="meal-cook-heading">Who's cooking?</div></div>
                 <div id="meal-list-container" class="list-container"></div>
+            </section>
+        </div>
+        <div id="shopping-parcels-panel" style="display:none;">
+            <section class="card">
+                <div class="card-header"><div class="card-title">📦 Parcels</div></div>
+                <p class="tool-note" style="margin:0 0 10px;">Deliveries you're expecting. They appear on Home in the week they are due.</p>
+                <div class="parcel-form">
+                    <input type="text" id="parcel-title" class="form-input input-full" placeholder="What's arriving?" maxlength="80" enterkeyhint="done" onkeydown="if(event.key==='Enter') addParcel()">
+                    <label class="field-stack"><span>Expected</span><input type="date" id="parcel-date" class="form-input"></label>
+                    <label class="field-stack"><span>For</span><select id="parcel-who" class="form-select"></select></label>
+                    <button class="compact-scoped-add-btn" onclick="addParcel()" aria-label="Add parcel">+</button>
+                </div>
+                <div id="parcel-list-container" class="list-container"></div>
             </section>
         </div>
         <div id="shopping-list-panel" style="display:none;">
@@ -2667,7 +2710,7 @@ html[data-theme="dark"] .setup-row.done .setup-tick{color:#0f1719}
             </div>
         </section>
         <section id="todo-chores-panel" class="compact-scoped-card" style="margin-top:14px;">
-            <div class="todo-scoped-title">⭐ Kids' Chores</div>
+            <div class="todo-scoped-title">⭐ Family chores</div>
             <div id="chores-list-container" class="chores-grid"></div>
         </section>
 
@@ -2725,7 +2768,7 @@ html[data-theme="dark"] .setup-row.done .setup-tick{color:#0f1719}
     <!-- Account page -->
     <div id="view-account" class="view">
         <section class="card acct-head">
-            <div class="acct-head-text"><div class="card-title">⚙️ Account</div><p class="tool-note" id="app-version-label">Version 2.37 · build 2026-11-24.4</p></div>
+            <div class="acct-head-text"><div class="card-title">⚙️ Account</div><p class="tool-note" id="app-version-label">Version 2.38 · build 2026-11-29.1</p></div>
             <button type="button" class="tool-btn secondary acct-signout" onclick="fpSignOut()">Sign out</button>
         </section>
 <div class="calendar-main-tabs" role="tablist" aria-label="Account sections" id="account-tabs">
@@ -3157,7 +3200,9 @@ const fpDialog = (() => {
                 const list = el('div', { className: 'fp-choice-list' });
                 options.forEach(opt => {
                     const b = el('button', { type: 'button', className: 'fp-choice' + (opt.value === selected ? ' selected' : '') });
-                    b.appendChild(el('span', { className: 'person-dot bg-' + (opt.style || 'family') }));
+                    const dot = el('span', { className: 'person-dot bg-' + (opt.style || 'family') });
+                    if (opt.color) dot.style.background = opt.color;
+                    b.appendChild(dot);
                     b.appendChild(el('span', {}, opt.label));
                     b.onclick = () => close(opt.value);
                     list.appendChild(b);
@@ -3203,6 +3248,7 @@ let destinationsData = fpSafeParse(localStorage.getItem('fam_destinations')) || 
 };
 destinationsData.places = Array.isArray(destinationsData.places) ? destinationsData.places : [];
 let choresData = fpSafeParse(localStorage.getItem('fam_chores')) || [];
+let parcelsData = fpSafeParse(localStorage.getItem('fam_parcels')) || [];
 let wishlistData = fpSafeParse(localStorage.getItem('fam_wishlist')) || [];
 let todosData = fpSafeParse(localStorage.getItem('fam_todos')) || [];
 let calendarEvents = fpSafeParse(localStorage.getItem('fam_calendar')) || {};
@@ -3267,6 +3313,7 @@ function saveData() {
     localStorage.setItem('fam_familyshop', JSON.stringify(familyShopData));
     localStorage.setItem('fam_destinations', JSON.stringify(destinationsData));
     localStorage.setItem('fam_chores', JSON.stringify(choresData));
+    localStorage.setItem('fam_parcels', JSON.stringify(parcelsData));
     localStorage.setItem('fam_wishlist', JSON.stringify(wishlistData));
     localStorage.setItem('fam_todos', JSON.stringify(todosData));
     localStorage.setItem('fam_calendar', JSON.stringify(calendarEvents));
@@ -3445,7 +3492,7 @@ const FP_SHARED_GROUPS = {
   finance: ['bills','monthlyBudgets','financeSettings','renewals','unplannedSpending'],
   planner: ['meals','calendar','handover','occasions'],
   tasks: ['todos','chores'],
-  shopping: ['foodshop','familyshop','wishlist'],
+  shopping: ['foodshop','familyshop','wishlist','parcels'],
   places: ['places','restaurants','cinema','home','addressBook'],
   ideas: ['ideas']
 };
@@ -3518,6 +3565,7 @@ function fpGetCategoryItems(category){
   if(category==='foodshop') return foodShopData;
   if(category==='familyshop') return familyShopData;
   if(category==='chores') return choresData;
+  if(category==='parcels') return parcelsData;
   if(category==='wishlist') return wishlistData;
   if(category==='todos') return todosData;
   if(category==='calendar'){
@@ -3551,6 +3599,7 @@ function fpSetCategoryItems(category,items){
   else if(category==='foodshop') foodShopData=items;
   else if(category==='familyshop') familyShopData=items;
   else if(category==='chores'){choresData=items.slice();}
+  else if(category==='parcels') parcelsData=items.slice();
   else if(category==='wishlist') wishlistData=items;
   else if(category==='todos') todosData=items;
   else if(category==='calendar'){
@@ -3682,7 +3731,7 @@ function fpRefreshCategoryAccess(){
     if(!canRead && fpSharedUnsubs[category]){fpSharedUnsubs[category]();delete fpSharedUnsubs[category];fpSharedReady[category]=true;fpSharedDirty[category]=new Map();fpSetCategoryItems(category,[]);fpSharedBaseline[category]=new Map();fpPersistLocalOnly();}
     else if(canRead && !fpSharedUnsubs[category]){
       const ref=firebaseDb.collection('households').doc(fpHouseholdId).collection('sharedData').doc(category).collection('items');
-      let initial=true;fpSharedUnsubs[category]=ref.onSnapshot(snapshot=>{const wasInitial=initial;initial=false;fpApplySnapshot(category,snapshot,wasInitial);},error=>{console.error(error);showToast(`Could not load shared ${category}`);});
+      let initial=true;fpSharedUnsubs[category]=ref.onSnapshot(snapshot=>{const wasInitial=initial;initial=false;fpApplySnapshot(category,snapshot,wasInitial);},error=>{console.error(error);fpSharedReady[category]=true;showToast(`Could not load shared ${category}`);});
     }
   });
 }
@@ -3716,7 +3765,7 @@ function fpAttachSharedListeners(){
     fpSharedUnsubs[category]=ref.onSnapshot(snapshot=>{
       const wasInitial=initial; initial=false;
       fpApplySnapshot(category,snapshot,wasInitial);
-    },error=>{console.error(`Could not read shared ${category}:`,error);showToast(`Could not load shared ${category}`);});
+    },error=>{console.error(`Could not read shared ${category}:`,error);fpSharedReady[category]=true;showToast(`Could not load shared ${category}`);});
   });
   const householdRef=firebaseDb.collection('households').doc(fpHouseholdId);
 
@@ -4155,7 +4204,7 @@ function fpAssigneeStyle(who) {
 function fpRenderPlanMemberOptions() {
     const container = document.getElementById('plan-member-options');
     if (container) container.innerHTML = '';
-    ['add-assignee', 'voice-review-assignee', 'handover-person'].forEach(selectId => {
+    ['add-assignee', 'voice-review-assignee', 'handover-person', 'parcel-who'].forEach(selectId => {
         const select = document.getElementById(selectId);
         if (!select) return;
         const previous = select.value;
@@ -5690,6 +5739,7 @@ async function fpPlanTonight() {
     showToast(entry.meal ? 'Dinner updated' : 'Dinner cleared');
 }
 function renderDashboard() {
+    renderDashParcels();
     fpRenderHero();
     fpRenderSetupCard();
     const todayStr = fpIsoToday();
@@ -6050,16 +6100,122 @@ function setFamilyHubView(mode) {
     if (!tasks) renderEnhancementLists();
 }
 
+
+// ---------------------------------------------------------------------------
+// PARCELS: deliveries expected. Added under Shopping > Parcels, shown on Home
+// only when something is due in the next 7 days (or is late).
+// ---------------------------------------------------------------------------
+function parcelDayInfo(dateStr) {
+    if (!dateStr) return { days: null, label: 'No date', cls: '' };
+    const today = new Date(); today.setHours(0, 0, 0, 0);
+    const due = new Date(dateStr + 'T00:00:00');
+    if (isNaN(due)) return { days: null, label: 'No date', cls: '' };
+    const days = Math.round((due - today) / 86400000);
+    if (days < 0) return { days, label: 'Late · ' + due.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }), cls: ' is-overdue' };
+    if (days === 0) return { days, label: 'Today', cls: ' is-today' };
+    if (days === 1) return { days, label: 'Tomorrow', cls: '' };
+    return { days, label: due.toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' }), cls: '' };
+}
+
+function addParcel() {
+    const titleEl = document.getElementById('parcel-title');
+    const dateEl = document.getElementById('parcel-date');
+    const whoEl = document.getElementById('parcel-who');
+    const title = String(titleEl?.value || '').replace(/\s+/g, ' ').trim();
+    if (!title) { showToast('Say what is arriving'); return; }
+    parcelsData.push({
+        id: 'p_' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
+        title,
+        date: dateEl?.value || '',
+        who: whoEl?.value || 'family',
+        arrived: false
+    });
+    titleEl.value = '';
+    if (dateEl) dateEl.value = '';
+    saveData();
+    renderParcels();
+    renderDashboard();
+}
+
+function toggleParcelArrived(id) {
+    const parcel = parcelsData.find(x => x.id === id);
+    if (!parcel) return;
+    parcel.arrived = !parcel.arrived;
+    saveData();
+    renderParcels();
+    renderDashboard();
+}
+
+function deleteParcel(id) {
+    const idx = parcelsData.findIndex(x => x.id === id);
+    if (idx < 0) return;
+    fpUndoRemove(() => parcelsData, idx, () => { renderParcels(); renderDashboard(); }, 'Parcel removed');
+}
+
+function clearArrivedParcels() {
+    const arrived = parcelsData.filter(x => x.arrived);
+    if (!arrived.length) return;
+    parcelsData = parcelsData.filter(x => !x.arrived);
+    saveData();
+    renderParcels();
+    renderDashboard();
+    showToast(`Cleared ${arrived.length} arrived parcel${arrived.length === 1 ? '' : 's'}`);
+}
+
+function parcelRowHtml(x) {
+    const info = parcelDayInfo(x.date);
+    const person = x.who && x.who !== 'family' ? fpWhoTagHtml(x.who, 'wp-pill-who') : '';
+    return `<div class="parcel-row${x.arrived ? ' is-arrived' : ''}">
+        <input type="checkbox" class="compact-scoped-checkbox" ${x.arrived ? 'checked' : ''} onchange="toggleParcelArrived('${escapeToolText(x.id)}')" aria-label="Mark as arrived">
+        <div class="parcel-main">
+            <div class="parcel-title">${escapeToolText(x.title)}</div>
+            <div class="parcel-meta"><span class="todo-due${x.arrived ? '' : info.cls}">${escapeToolText(x.arrived ? 'Arrived' : info.label)}</span>${person}</div>
+        </div>
+        <button class="action-btn delete-btn" onclick="deleteParcel('${escapeToolText(x.id)}')" aria-label="Delete parcel">✕</button>
+    </div>`;
+}
+
+function renderParcels() {
+    const list = document.getElementById('parcel-list-container');
+    const tab = document.getElementById('shopping-toggle-parcels');
+    const waiting = parcelsData.filter(x => !x.arrived);
+    if (tab) tab.textContent = waiting.length ? `📦 Parcels (${waiting.length})` : '📦 Parcels';
+    if (!list) return;
+    const byDate = (a, b) => (a.date || '9999-12-31').localeCompare(b.date || '9999-12-31');
+    const arrived = parcelsData.filter(x => x.arrived).sort(byDate);
+    let html = waiting.length
+        ? waiting.slice().sort(byDate).map(parcelRowHtml).join('')
+        : '<div class="list-empty">No parcels on the way. Add one above when you order something.</div>';
+    if (arrived.length) {
+        html += `<details class="parcel-arrived"><summary>Arrived (${arrived.length})</summary>${arrived.map(parcelRowHtml).join('')}
+            <button type="button" class="tool-btn secondary" onclick="clearArrivedParcels()" style="margin-top:8px;">Clear arrived</button></details>`;
+    }
+    list.innerHTML = html;
+}
+
+function renderDashParcels() {
+    const card = document.getElementById('dash-parcels-card');
+    const box = document.getElementById('dash-parcels');
+    if (!card || !box) return;
+    const due = parcelsData.filter(x => {
+        if (x.arrived || !x.date) return false;
+        const info = parcelDayInfo(x.date);
+        return info.days !== null && info.days <= 7;
+    }).sort((a, b) => a.date.localeCompare(b.date));
+    card.style.display = due.length ? '' : 'none';
+    box.innerHTML = due.slice(0, 5).map(parcelRowHtml).join('') + (due.length > 5 ? `<div class="sub-text" style="padding:6px 2px;">+ ${due.length - 5} more</div>` : '');
+}
+
 function setShoppingView(mode) {
-    const meals = mode === 'meals';
-    document.getElementById('shopping-meals-panel').style.display = meals ? 'block' : 'none';
-    document.getElementById('shopping-list-panel').style.display = meals ? 'none' : 'block';
-    const mealBtn = document.getElementById('shopping-toggle-meals');
-    const listBtn = document.getElementById('shopping-toggle-list');
-    mealBtn.classList.toggle('active', meals); 
-    listBtn.classList.toggle('active', !meals);
-    mealBtn.setAttribute('aria-pressed', String(meals)); 
-    listBtn.setAttribute('aria-pressed', String(!meals));
+    const panels = { meals: 'shopping-meals-panel', list: 'shopping-list-panel', parcels: 'shopping-parcels-panel' };
+    const buttons = { meals: 'shopping-toggle-meals', list: 'shopping-toggle-list', parcels: 'shopping-toggle-parcels' };
+    Object.keys(panels).forEach(key => {
+        const on = key === mode;
+        const panel = document.getElementById(panels[key]);
+        const btn = document.getElementById(buttons[key]);
+        if (panel) panel.style.display = on ? 'block' : 'none';
+        if (btn) { btn.classList.toggle('active', on); btn.setAttribute('aria-pressed', String(on)); }
+    });
 }
 
 function setAddressPlacesView(mode) {
@@ -6801,14 +6957,36 @@ function renderWatchlist() {
     }).join('');
 }
 
+const CHORE_COLOURS = { blue: '#3b82c4', pink: '#d65f93', green: '#159b75', orange: '#d98a2b', purple: '#7c5cc4', teal: '#245b67', grey: '#8a9a95' };
+const CHORE_COLOUR_ORDER = ['blue', 'pink', 'green', 'orange', 'purple', 'teal', 'grey'];
+
+function choreOpenSet() {
+    return new Set(fpSafeParse(localStorage.getItem('fam_chore_open')) || []);
+}
+function setChoreOpen(id, open) {
+    const set = choreOpenSet();
+    if (open) set.add(id); else set.delete(id);
+    localStorage.setItem('fam_chore_open', JSON.stringify([...set]));
+}
+function choreGroupId(group, idx) {
+    if (!group.id) group.id = String(group.kid || 'group').toLowerCase().replace(/[^a-z0-9_-]/g, '_') + '_' + idx;
+    return group.id;
+}
+function toggleChoreGroup(idx) {
+    const group = choresData[idx];
+    if (!group) return;
+    const id = choreGroupId(group, idx);
+    setChoreOpen(id, !choreOpenSet().has(id));
+    renderChores();
+}
+
 function addKidChore(kidIndex) {
-    const input = document.getElementById(`chore-input-${kidIndex}`);
-    if (!input || !input.value.trim()) return;
+    const input = document.getElementById('chore-input-' + kidIndex);
+    if (!input || !input.value.trim() || !choresData[kidIndex]) return;
     choresData[kidIndex].chores.push({ text: input.value.trim(), done: false });
     input.value = '';
     saveData();
     renderChores();
-    showToast('Chore added');
 }
 
 function toggleKidChore(kidIndex, choreIndex) {
@@ -6828,24 +7006,61 @@ function addKid() {
     const input = document.getElementById('kid-name-input');
     const name = String(input?.value || '').replace(/\s+/g, ' ').trim();
     if (!name) return;
-    if (choresData.some(k => String(k.kid).toLowerCase() === name.toLowerCase())) { showToast('That child is already listed'); return; }
-    choresData.push({ kid: name, chores: [] });
+    if (choresData.some(k => String(k.kid).toLowerCase() === name.toLowerCase())) { showToast('You already have a group with that name'); return; }
+    const used = new Set(choresData.map(k => k.color));
+    const color = CHORE_COLOUR_ORDER.find(c => !used.has(c)) || CHORE_COLOUR_ORDER[choresData.length % CHORE_COLOUR_ORDER.length];
+    const group = { id: 'g_' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5), kid: name, color, chores: [] };
+    choresData.push(group);
+    setChoreOpen(group.id, true);
     input.value = '';
     saveData();
     renderChores();
 }
 
+async function choreGroupMenu(idx) {
+    const group = choresData[idx];
+    if (!group) return;
+    const action = await fpDialog.choose(group.kid, [
+        { value: 'rename', label: 'Rename group', style: 'family' },
+        { value: 'colour', label: 'Change colour', style: 'family' },
+        { value: 'delete', label: 'Delete group', style: 'unassigned' }
+    ], null);
+    if (action === 'rename') {
+        const name = await fpDialog.prompt('Name this group (a person, a room, a colour…)', { value: group.kid, okLabel: 'Save', title: 'Rename group' });
+        const clean = String(name || '').replace(/\s+/g, ' ').trim();
+        if (!clean || clean === group.kid) return;
+        if (choresData.some((k, i) => i !== idx && String(k.kid).toLowerCase() === clean.toLowerCase())) { showToast('You already have a group with that name'); return; }
+        group.kid = clean;
+        saveData(); renderChores();
+    } else if (action === 'colour') {
+        const pick = await fpDialog.choose('Group colour', CHORE_COLOUR_ORDER.map(c => ({ value: c, label: c.charAt(0).toUpperCase() + c.slice(1), style: 'family', color: CHORE_COLOURS[c] })), group.color);
+        if (!pick) return;
+        group.color = pick;
+        saveData(); renderChores();
+    } else if (action === 'delete') {
+        const ok = await fpDialog.confirm(`Delete "${group.kid}" and its ${group.chores.length} chore${group.chores.length === 1 ? '' : 's'}?`, { title: 'Delete group', okLabel: 'Delete', danger: true });
+        if (ok) fpUndoRemove(() => choresData, idx, renderChores, 'Group removed');
+    }
+}
+
 function renderChores() {
-    const addKidHtml = `<div class="compact-scoped-add-group" style="margin:4px 0 8px;"><input type="text" id="kid-name-input" class="compact-scoped-input" placeholder="Add a child's name..." enterkeyhint="done" onkeydown="if(event.key==='Enter') addKid()"><button class="compact-scoped-add-btn" onclick="addKid()" aria-label="Add child">+</button></div>`;
-    document.getElementById('chores-list-container').innerHTML = addKidHtml + choresData.map((k, kIdx) => `
-        <div class="kid-chore-card">
-            <div style="font-weight:800; font-size:0.88rem; margin-bottom:6px;">${escapeToolText(k.kid)}</div>
-            <div class="compact-scoped-add-group" style="margin-bottom:6px;">
+    const container = document.getElementById('chores-list-container');
+    if (!container) return;
+    const addHtml = `<div class="compact-scoped-add-group" style="margin:4px 0 8px;"><input type="text" id="kid-name-input" class="compact-scoped-input" placeholder="Add a group (a person, room, colour…)" maxlength="40" enterkeyhint="done" onkeydown="if(event.key==='Enter') addKid()"><button class="compact-scoped-add-btn" onclick="addKid()" aria-label="Add group">+</button></div>`;
+    const open = choreOpenSet();
+    const groups = choresData.map((k, kIdx) => {
+        const id = choreGroupId(k, kIdx);
+        const isOpen = open.has(id);
+        const colour = CHORE_COLOURS[k.color] || CHORE_COLOURS[CHORE_COLOUR_ORDER[kIdx % CHORE_COLOUR_ORDER.length]];
+        const openCount = k.chores.filter(c => !(typeof c === 'object' && c.done)).length;
+        const summary = k.chores.length === 0 ? 'No chores yet' : (openCount === 0 ? 'All done' : `${openCount} open`);
+        const body = !isOpen ? '' : `
+            <div class="compact-scoped-add-group" style="margin:8px 0 6px;">
                 <input type="text" id="chore-input-${kIdx}" class="compact-scoped-input" placeholder="Add chore..." enterkeyhint="done" onkeydown="if(event.key==='Enter') addKidChore(${kIdx})">
-                <button class="compact-scoped-add-btn" onclick="addKidChore(${kIdx})">+</button>
+                <button class="compact-scoped-add-btn" onclick="addKidChore(${kIdx})" aria-label="Add chore">+</button>
             </div>
             <div style="display:flex; flex-direction:column;">
-                ${k.chores.length === 0 ? '<span style="font-size:0.8rem; color:var(--muted); padding:2px 0;">No chores</span>' : k.chores.map((c, cIdx) => {
+                ${k.chores.length === 0 ? '<span style="font-size:0.8rem; color:var(--muted); padding:2px 0;">Nothing here yet.</span>' : k.chores.map((c, cIdx) => {
                     const choreText = typeof c === 'string' ? c : c.text;
                     return `
                         <div class="compact-scoped-item">
@@ -6853,13 +7068,25 @@ function renderChores() {
                                 <input type="checkbox" class="compact-scoped-checkbox" ${typeof c === 'object' && c.done ? 'checked' : ''} onchange="toggleKidChore(${kIdx}, ${cIdx})" aria-label="Mark chore done">
                                 <span class="todo-item-label">${escapeToolText(choreText)}</span>
                             </div>
-                            <button class="action-btn delete-btn" onclick="deleteKidChore(${kIdx}, ${cIdx})" style="padding:2px 6px;">✕</button>
-                        </div>
-                    `;
+                            <button class="action-btn delete-btn" onclick="deleteKidChore(${kIdx}, ${cIdx})" aria-label="Delete chore">✕</button>
+                        </div>`;
                 }).join('')}
+            </div>`;
+        return `
+        <div class="kid-chore-card chore-group" style="--grp:${colour};">
+            <div class="chore-group-head">
+                <button type="button" class="chore-group-toggle" onclick="toggleChoreGroup(${kIdx})" aria-expanded="${isOpen}">
+                    <span class="chore-chevron">${isOpen ? '▾' : '▸'}</span>
+                    <span class="chore-dot"></span>
+                    <span class="chore-name">${escapeToolText(k.kid)}</span>
+                    <span class="chore-count">${escapeToolText(summary)}</span>
+                </button>
+                <button type="button" class="action-btn chore-menu-btn" onclick="choreGroupMenu(${kIdx})" aria-label="Group options">⋯</button>
             </div>
-        </div>
-    `).join('');
+            ${body}
+        </div>`;
+    }).join('');
+    container.innerHTML = addHtml + (groups || '<div class="list-empty">Create a group to get started: a person, a room or a colour, whatever your household uses.</div>');
 }
 
 function addWishlistItem() {
@@ -6940,7 +7167,7 @@ function handleQuickAdd(e) {
     else if (category === 'wishlist') wishlistData.push({ title: finalTitle, who: assignee });
     else if (category === 'chores') {
         const target = choresData.find(c => c.kid.toLowerCase() === assignee.toLowerCase()) || choresData[0];
-        if (!target) { showToast('Add a child on the Chores page first'); return; }
+        if (!target) { showToast('Add a chore group first'); return; }
         target.chores.push({ text: finalTitle, done: false });
     }
 
@@ -7354,6 +7581,7 @@ function renderAllViews() {
     renderRestaurantsView();
     renderWatchlist();
     renderChores();
+    renderParcels();
     renderWishlist();
     renderDashboard();
     renderFamilyTools();
