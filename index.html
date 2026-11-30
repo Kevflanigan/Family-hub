@@ -2103,7 +2103,7 @@ html[data-theme="dark"] .setup-row.done .setup-tick{color:#0f1719}
           </form>
           <div class="auth-message" id="auth-message" role="status" aria-live="polite"></div>
           <button class="auth-secondary" type="button" onclick="window.fpShowChildGate()">Child joining a family?</button>
-          <p class="auth-small" id="auth-version-label">Version 2.42 · build 2026-11-29.5</p>
+          <p class="auth-small" id="auth-version-label">Version 2.43 · build 2026-11-29.6</p>
           <p class="auth-small">Each adult or family member has their own account. Signing in with Google skips the email check. If you use an email and password instead, verify your email first. Then create a household or join one with an invitation code.</p>
         </div>
 
@@ -2263,7 +2263,7 @@ html[data-theme="dark"] .setup-row.done .setup-tick{color:#0f1719}
             <option value="cinema">Cinema Film</option>
             <option value="home">Home Watchlist</option>
             <option value="todo">To-Do Task</option>
-            <option value="chores">Kid Chore</option>
+            <option value="chores">Job</option>
         </select>
     </div>
 
@@ -2285,7 +2285,7 @@ html[data-theme="dark"] .setup-row.done .setup-tick{color:#0f1719}
             <option value="cinema">Cinema Film</option>
             <option value="home">Home Watchlist</option>
             <option value="todo">To-Do Task</option>
-            <option value="chores">Kid Chore</option>
+            <option value="chores">Job</option>
         </select>
         <label style="display:block;margin-top:8px;">Date</label>
         <input id="voice-review-date" type="text" class="form-input input-full" placeholder="Date (optional)">
@@ -2314,7 +2314,7 @@ html[data-theme="dark"] .setup-row.done .setup-tick{color:#0f1719}
                         <option value="cinema">Cinema Film</option>
                         <option value="home">Home Watchlist</option>
                         <option value="todo">To-Do Task</option>
-                        <option value="chores">Kid Chore</option>
+                        <option value="chores">Job</option>
                                 </select>
                     <select id="add-assignee" class="form-select input-half">
                         <option value="family">Family (Everyone)</option>
@@ -2715,7 +2715,7 @@ html[data-theme="dark"] .setup-row.done .setup-tick{color:#0f1719}
             </div>
         </section>
         <section id="todo-chores-panel" class="compact-scoped-card" style="margin-top:14px;">
-            <div class="todo-scoped-title">⭐ Family chores</div>
+            <div class="todo-scoped-title">⭐ Jobs to be done</div>
             <div id="chores-list-container" class="chores-grid"></div>
         </section>
 
@@ -2773,7 +2773,7 @@ html[data-theme="dark"] .setup-row.done .setup-tick{color:#0f1719}
     <!-- Account page -->
     <div id="view-account" class="view">
         <section class="card acct-head">
-            <div class="acct-head-text"><div class="card-title">⚙️ Account</div><p class="tool-note" id="app-version-label">Version 2.42 · build 2026-11-29.5</p></div>
+            <div class="acct-head-text"><div class="card-title">⚙️ Account</div><p class="tool-note" id="app-version-label">Version 2.43 · build 2026-11-29.6</p></div>
             <button type="button" class="tool-btn secondary acct-signout" onclick="fpSignOut()">Sign out</button>
         </section>
 <div class="calendar-main-tabs" role="tablist" aria-label="Account sections" id="account-tabs">
@@ -3530,7 +3530,7 @@ const FP_SHARED_GROUPS = {
   ideas: ['ideas']
 };
 const FP_SHARED_CATEGORIES = Object.values(FP_SHARED_GROUPS).flat();
-const FP_GROUP_LABELS = {finance:'Money & bills',planner:'Calendar & planner',tasks:'To-do & chores',shopping:'Shopping & lists',places:'Address book & places',ideas:'Family ideas'};
+const FP_GROUP_LABELS = {finance:'Money & bills',planner:'Calendar & planner',tasks:'To-do & jobs',shopping:'Shopping & lists',places:'Address book & places',ideas:'Family ideas'};
 const fpDefaultPermissions = () => Object.fromEntries(FP_SHARED_CATEGORIES.map(k => [k, 'Contribute']));
 let fpHouseholdId = null;
 let fpMemberData = null;
@@ -4325,7 +4325,7 @@ async function fpCreateManagedChild(){
     await firebaseDb.collection('households').doc(fpHouseholdId).collection('children').doc(id).set(record);
     if(!choresData.some(k=>String(k.kid||'').toLowerCase()===name.toLowerCase())){choresData.push({kid:name,chores:[]});saveData();if(typeof renderChores==='function')renderChores();}
     const input=document.getElementById('managed-child-name');if(input)input.value='';
-    if(status)status.textContent=`${name} has been added. You can now assign chores and planner items to this profile.`;
+    if(status)status.textContent=`${name} has been added. You can now assign jobs and planner items to this profile.`;
     showToast('Child profile added');
   }catch(e){console.error('Managed child creation failed:',e);if(status)status.textContent=e.message||'Could not add the child profile. Please try again.';}
 }
@@ -4358,7 +4358,7 @@ function fpRenderManagedChildren(){
   const el=document.getElementById('managed-children-list');if(!el)return;
   const profiles=fpHouseholdChildren.filter(c=>c.profileType==='managed');
   if(!profiles.length){el.innerHTML='<p class="tool-note">No managed child profiles yet.</p>';return;}
-  el.innerHTML=profiles.map(c=>`<div class="household-member-card"><div class="household-member-top"><strong>${escapeToolText(c.avatar||'🧒')} ${escapeToolText(c.name||'Child')}</strong>${fpHouseholdMembers.some(m=>m.childId===c.id)?'<span class="badge">📱 Own device</span>':'<span class="badge">No login</span>'}</div><small class="tool-note">${escapeToolText(({toddler:'Toddler',child:'Child',teen:'Teen'})[c.type]||'Child')} · Can be assigned chores and planner items</small>${fpChildDeviceHtml(c)}<button class="tool-btn secondary" type="button" onclick="fpDeleteManagedChild('${String(c.id).replace(/[^A-Za-z0-9_-]/g,'')}')">Remove profile</button></div>`).join('');
+  el.innerHTML=profiles.map(c=>`<div class="household-member-card"><div class="household-member-top"><strong>${escapeToolText(c.avatar||'🧒')} ${escapeToolText(c.name||'Child')}</strong>${fpHouseholdMembers.some(m=>m.childId===c.id)?'<span class="badge">📱 Own device</span>':'<span class="badge">No login</span>'}</div><small class="tool-note">${escapeToolText(({toddler:'Toddler',child:'Child',teen:'Teen'})[c.type]||'Child')} · Can be assigned jobs and planner items</small>${fpChildDeviceHtml(c)}<button class="tool-btn secondary" type="button" onclick="fpDeleteManagedChild('${String(c.id).replace(/[^A-Za-z0-9_-]/g,'')}')">Remove profile</button></div>`).join('');
 }
 async function fpDeleteManagedChild(id){
   if(String(fpMemberData?.role||'').toLowerCase()!=='owner'||!id||!(await fpDialog.confirm('Remove this managed child profile? Existing assignments will become unassigned.',{title:'Remove child profile',okLabel:'Remove',danger:true})))return;
@@ -4817,7 +4817,7 @@ async function fpApproveJoinRequest(uid,approve){
 }
 window.fpApproveJoinRequest=fpApproveJoinRequest;
 
-const FP_VERSION='2.42',FP_BUILD='2026-11-29.5';
+const FP_VERSION='2.43',FP_BUILD='2026-11-29.6';
 // ================= Problem log =================
 // Keeps the last 50 problems on this phone. Adults also send a short note (error text and screen name only,
 // never lists, names of entries or email addresses) so the household owner can see what is going wrong.
@@ -5351,7 +5351,7 @@ function fpRenderMembers(snapshot) {
       const allowed=['chores','calendar','wishlist','meals'];
       permissionHtml='<div class="household-permission-grid">'+allowed.map(c=>{
         const v=(m.permissions||{})[c]||'No access';
-        const label={chores:'Chores',calendar:'Calendar',wishlist:'Wishlist',meals:'Meals'}[c];
+        const label={chores:'Jobs',calendar:'Calendar',wishlist:'Wishlist',meals:'Meals'}[c];
         return `<label>${label}<select onchange="fpSetChildPermission('${fpSafeId(uid)}','${fpSafeId(c)}',this.value)" ${fpIsOwnerOrParent()?'':'disabled'}><option ${v==='No access'?'selected':''}>No access</option><option ${v==='View only'?'selected':''}>View only</option><option ${v==='Contribute'?'selected':''}>Contribute</option></select></label>`;
       }).join('')+'</div>';
     }else if(role!=='owner'){
@@ -7153,7 +7153,7 @@ function toggleKidChore(kidIndex, choreIndex) {
 }
 
 function deleteKidChore(kidIndex, choreIndex) {
-    fpUndoRemove(() => (choresData[kidIndex] || {}).chores, choreIndex, renderChores, 'Chore removed');
+    fpUndoRemove(() => (choresData[kidIndex] || {}).chores, choreIndex, renderChores, 'Job removed');
 }
 
 function addKid() {
@@ -7192,7 +7192,7 @@ async function choreGroupMenu(idx) {
         group.color = pick;
         saveData(); renderChores();
     } else if (action === 'delete') {
-        const ok = await fpDialog.confirm(`Delete "${group.kid}" and its ${group.chores.length} chore${group.chores.length === 1 ? '' : 's'}?`, { title: 'Delete group', okLabel: 'Delete', danger: true });
+        const ok = await fpDialog.confirm(`Delete "${group.kid}" and its ${group.chores.length} job${group.chores.length === 1 ? '' : 's'}?`, { title: 'Delete group', okLabel: 'Delete', danger: true });
         if (ok) fpUndoRemove(() => choresData, idx, renderChores, 'Group removed');
     }
 }
@@ -7207,11 +7207,11 @@ function renderChores() {
         const isOpen = open.has(id);
         const colour = CHORE_COLOURS[k.color] || CHORE_COLOURS[CHORE_COLOUR_ORDER[kIdx % CHORE_COLOUR_ORDER.length]];
         const openCount = k.chores.filter(c => !(typeof c === 'object' && c.done)).length;
-        const summary = k.chores.length === 0 ? 'No chores yet' : (openCount === 0 ? 'All done' : `${openCount} open`);
+        const summary = k.chores.length === 0 ? 'No jobs yet' : (openCount === 0 ? 'All done' : `${openCount} open`);
         const body = !isOpen ? '' : `
             <div class="compact-scoped-add-group" style="margin:8px 0 6px;">
-                <input type="text" id="chore-input-${kIdx}" class="compact-scoped-input" placeholder="Add chore..." enterkeyhint="done" onkeydown="if(event.key==='Enter') addKidChore(${kIdx})">
-                <button class="compact-scoped-add-btn" onclick="addKidChore(${kIdx})" aria-label="Add chore">+</button>
+                <input type="text" id="chore-input-${kIdx}" class="compact-scoped-input" placeholder="Add job..." enterkeyhint="done" onkeydown="if(event.key==='Enter') addKidChore(${kIdx})">
+                <button class="compact-scoped-add-btn" onclick="addKidChore(${kIdx})" aria-label="Add job">+</button>
             </div>
             <div style="display:flex; flex-direction:column;">
                 ${k.chores.length === 0 ? '<span style="font-size:0.8rem; color:var(--muted); padding:2px 0;">Nothing here yet.</span>' : k.chores.map((c, cIdx) => {
@@ -7219,10 +7219,10 @@ function renderChores() {
                     return `
                         <div class="compact-scoped-item">
                             <div class="compact-scoped-left">
-                                <input type="checkbox" class="compact-scoped-checkbox" ${typeof c === 'object' && c.done ? 'checked' : ''} onchange="toggleKidChore(${kIdx}, ${cIdx})" aria-label="Mark chore done">
+                                <input type="checkbox" class="compact-scoped-checkbox" ${typeof c === 'object' && c.done ? 'checked' : ''} onchange="toggleKidChore(${kIdx}, ${cIdx})" aria-label="Mark job done">
                                 <span class="todo-item-label">${escapeToolText(choreText)}</span>
                             </div>
-                            <button class="action-btn delete-btn" onclick="deleteKidChore(${kIdx}, ${cIdx})" aria-label="Delete chore">✕</button>
+                            <button class="action-btn delete-btn" onclick="deleteKidChore(${kIdx}, ${cIdx})" aria-label="Delete job">✕</button>
                         </div>`;
                 }).join('')}
             </div>`;
@@ -7321,7 +7321,7 @@ function handleQuickAdd(e) {
     else if (category === 'wishlist') wishlistData.push({ title: finalTitle, who: assignee });
     else if (category === 'chores') {
         const target = choresData.find(c => c.kid.toLowerCase() === assignee.toLowerCase()) || choresData[0];
-        if (!target) { showToast('Add a chore group first'); return; }
+        if (!target) { showToast('Add a group first'); return; }
         target.chores.push({ text: finalTitle, done: false });
     }
 
