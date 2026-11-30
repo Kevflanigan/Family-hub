@@ -2103,7 +2103,7 @@ html[data-theme="dark"] .setup-row.done .setup-tick{color:#0f1719}
           </form>
           <div class="auth-message" id="auth-message" role="status" aria-live="polite"></div>
           <button class="auth-secondary" type="button" onclick="window.fpShowChildGate()">Child joining a family?</button>
-          <p class="auth-small" id="auth-version-label">Version 2.43 · build 2026-11-29.6</p>
+          <p class="auth-small" id="auth-version-label">Version 2.44 · build 2026-11-29.7</p>
           <p class="auth-small">Each adult or family member has their own account. Signing in with Google skips the email check. If you use an email and password instead, verify your email first. Then create a household or join one with an invitation code.</p>
         </div>
 
@@ -2773,7 +2773,7 @@ html[data-theme="dark"] .setup-row.done .setup-tick{color:#0f1719}
     <!-- Account page -->
     <div id="view-account" class="view">
         <section class="card acct-head">
-            <div class="acct-head-text"><div class="card-title">⚙️ Account</div><p class="tool-note" id="app-version-label">Version 2.43 · build 2026-11-29.6</p></div>
+            <div class="acct-head-text"><div class="card-title">⚙️ Account</div><p class="tool-note" id="app-version-label">Version 2.44 · build 2026-11-29.7</p></div>
             <button type="button" class="tool-btn secondary acct-signout" onclick="fpSignOut()">Sign out</button>
         </section>
 <div class="calendar-main-tabs" role="tablist" aria-label="Account sections" id="account-tabs">
@@ -4817,7 +4817,7 @@ async function fpApproveJoinRequest(uid,approve){
 }
 window.fpApproveJoinRequest=fpApproveJoinRequest;
 
-const FP_VERSION='2.43',FP_BUILD='2026-11-29.6';
+const FP_VERSION='2.44',FP_BUILD='2026-11-29.7';
 // ================= Problem log =================
 // Keeps the last 50 problems on this phone. Adults also send a short note (error text and screen name only,
 // never lists, names of entries or email addresses) so the household owner can see what is going wrong.
@@ -5132,7 +5132,7 @@ document.addEventListener('keydown',e=>{const t=e.target;if((e.key==='Enter'||e.
 // The page only holds the PUBLIC web push key. Sending is done by a scheduled
 // Cloudflare Worker that holds the private key as a secret.
 // ---------------------------------------------------------------------------
-const FP_VAPID_PUBLIC_KEY = '';   // Firebase Console > Project settings > Cloud Messaging > Web Push certificates > "Key pair" (the public one)
+const FP_VAPID_PUBLIC_KEY = 'BMA3MjNZ6LnSY1SLmH677EvUK3klPyAzpWVKc9sooh0XBANvtrUbNsbIXgh7kfjku9d9nIuryGt_EeDfdR4s24Y';   // Firebase Console > Project settings > Cloud Messaging > Web Push certificates > "Key pair" (the public one)
 const FP_PUSH_TOKEN_KEY = 'fam_push_token';
 let fpNotifLoadedFor = null;
 
