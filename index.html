@@ -2103,7 +2103,7 @@ html[data-theme="dark"] .setup-row.done .setup-tick{color:#0f1719}
           </form>
           <div class="auth-message" id="auth-message" role="status" aria-live="polite"></div>
           <button class="auth-secondary" type="button" onclick="window.fpShowChildGate()">Child joining a family?</button>
-          <p class="auth-small" id="auth-version-label">Version 2.44 · build 2026-11-29.7</p>
+          <p class="auth-small" id="auth-version-label">Version 2.45 · build 2026-11-30.1</p>
           <p class="auth-small">Each adult or family member has their own account. Signing in with Google skips the email check. If you use an email and password instead, verify your email first. Then create a household or join one with an invitation code.</p>
         </div>
 
@@ -2685,7 +2685,7 @@ html[data-theme="dark"] .setup-row.done .setup-tick{color:#0f1719}
         </div>
         <div id="family-tasks-panel">
         <section class="compact-scoped-card">
-            <div class="todo-scoped-title"><span class="todo-heading-icon" aria-hidden="true">📝</span><span>To-Do List</span><button type="button" id="todo-clear-completed" class="tool-btn secondary todo-heading-clear" onclick="clearCompletedTodos()" disabled>Clear completed</button></div>
+            <div class="todo-scoped-title" id="todo-main-title"><span class="todo-heading-icon" aria-hidden="true">📝</span><span>To-Do List</span><button type="button" id="todo-clear-completed" class="tool-btn secondary todo-heading-clear" onclick="clearCompletedTodos()" disabled>Clear completed</button></div>
             <div class="calendar-main-tabs todo-scope-tabs" role="group" aria-label="To-do list views" style="margin:0 0 12px;padding:4px;">
                 <button type="button" id="todo-scope-family" class="cal-main-tab active" onclick="setTodoScope('family')" aria-pressed="true" style="flex:1;">To-Do</button>
                 <button type="button" id="todo-scope-private" class="cal-main-tab" onclick="setTodoScope('private')" aria-pressed="false" style="flex:1;">Private</button>
@@ -2773,7 +2773,7 @@ html[data-theme="dark"] .setup-row.done .setup-tick{color:#0f1719}
     <!-- Account page -->
     <div id="view-account" class="view">
         <section class="card acct-head">
-            <div class="acct-head-text"><div class="card-title">⚙️ Account</div><p class="tool-note" id="app-version-label">Version 2.44 · build 2026-11-29.7</p></div>
+            <div class="acct-head-text"><div class="card-title">⚙️ Account</div><p class="tool-note" id="app-version-label">Version 2.45 · build 2026-11-30.1</p></div>
             <button type="button" class="tool-btn secondary acct-signout" onclick="fpSignOut()">Sign out</button>
         </section>
 <div class="calendar-main-tabs" role="tablist" aria-label="Account sections" id="account-tabs">
@@ -4817,7 +4817,7 @@ async function fpApproveJoinRequest(uid,approve){
 }
 window.fpApproveJoinRequest=fpApproveJoinRequest;
 
-const FP_VERSION='2.44',FP_BUILD='2026-11-29.7';
+const FP_VERSION='2.45',FP_BUILD='2026-11-30.1';
 // ================= Problem log =================
 // Keeps the last 50 problems on this phone. Adults also send a short note (error text and screen name only,
 // never lists, names of entries or email addresses) so the household owner can see what is going wrong.
@@ -6630,6 +6630,8 @@ function setTodoScope(scope) {
     const todoPanel = document.getElementById('todo-content-panel');
     const giftPanel = document.getElementById('todo-gift-panel');
     const choresPanel = document.getElementById('todo-chores-panel');
+    const mainTitle = document.getElementById('todo-main-title');
+    if (mainTitle) mainTitle.style.display = isGift ? 'none' : '';
     if (todoPanel) todoPanel.style.display = isGift ? 'none' : 'block';
     if (giftPanel) giftPanel.style.display = isGift ? 'block' : 'none';
     if (choresPanel) choresPanel.style.display = activeTodoScope === 'family' ? 'block' : 'none';
