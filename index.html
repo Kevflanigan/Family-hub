@@ -2044,6 +2044,9 @@ html[data-theme="dark"] .setup-row.done .setup-tick{color:#0f1719}
 .fp-dialog .fp-field input, .fp-dialog .fp-field select { width:100%; box-sizing:border-box; height:46px; margin:0; padding:0 12px; font-size:1rem; font-weight:400; color:var(--text); background:var(--card); border:1px solid var(--border); border-radius:12px; }
 .fp-dialog-actions .fp-delete-left { margin-right:auto; flex:0 0 auto; color:#b42318; }
 html[data-theme="dark"] .fp-dialog-actions .fp-delete-left { color:#f08a80; }
+
+/* Hold-to-edit rows */
+[data-hold]:not(:focus-within) { -webkit-user-select:none; user-select:none; -webkit-touch-callout:none; }
 </style>
 </head>
 <body>
@@ -2112,7 +2115,7 @@ html[data-theme="dark"] .fp-dialog-actions .fp-delete-left { color:#f08a80; }
           </form>
           <div class="auth-message" id="auth-message" role="status" aria-live="polite"></div>
           <button class="auth-secondary" type="button" onclick="window.fpShowChildGate()">Child joining a family?</button>
-          <p class="auth-small" id="auth-version-label">Version 2.47 · build 2026-11-30.3</p>
+          <p class="auth-small" id="auth-version-label">Version 2.48 · build 2026-11-30.4</p>
           <p class="auth-small">Each adult or family member has their own account. Signing in with Google skips the email check. If you use an email and password instead, verify your email first. Then create a household or join one with an invitation code.</p>
         </div>
 
@@ -2782,7 +2785,7 @@ html[data-theme="dark"] .fp-dialog-actions .fp-delete-left { color:#f08a80; }
     <!-- Account page -->
     <div id="view-account" class="view">
         <section class="card acct-head">
-            <div class="acct-head-text"><div class="card-title">⚙️ Account</div><p class="tool-note" id="app-version-label">Version 2.47 · build 2026-11-30.3</p></div>
+            <div class="acct-head-text"><div class="card-title">⚙️ Account</div><p class="tool-note" id="app-version-label">Version 2.48 · build 2026-11-30.4</p></div>
             <button type="button" class="tool-btn secondary acct-signout" onclick="fpSignOut()">Sign out</button>
         </section>
 <div class="calendar-main-tabs" role="tablist" aria-label="Account sections" id="account-tabs">
@@ -4862,7 +4865,7 @@ async function fpApproveJoinRequest(uid,approve){
 }
 window.fpApproveJoinRequest=fpApproveJoinRequest;
 
-const FP_VERSION='2.47',FP_BUILD='2026-11-30.3';
+const FP_VERSION='2.48',FP_BUILD='2026-11-30.4';
 // ================= Problem log =================
 // Keeps the last 50 problems on this phone. Adults also send a short note (error text and screen name only,
 // never lists, names of entries or email addresses) so the household owner can see what is going wrong.
@@ -6392,17 +6395,25 @@ function clearArrivedParcels() {
 function fpAttachLongPress(container, selector, onLongPress) {
     if (!container || container.dataset.longPress) return;
     container.dataset.longPress = '1';
-    let timer = null, startX = 0, startY = 0;
+    let timer = null, startX = 0, startY = 0, suppressClick = false;
     const cancel = () => { if (timer) clearTimeout(timer); timer = null; };
     container.addEventListener('pointerdown', e => {
         const el = e.target.closest(selector);
         if (!el || e.target.closest('input,button,a,select')) return;
         startX = e.clientX; startY = e.clientY;
+        suppressClick = false;
         cancel();
-        timer = setTimeout(() => { timer = null; if (navigator.vibrate) navigator.vibrate(15); onLongPress(el); }, 500);
+        timer = setTimeout(() => {
+            timer = null;
+            suppressClick = true;                       // swallow the click that follows the release
+            setTimeout(() => { suppressClick = false; }, 800);
+            if (navigator.vibrate) navigator.vibrate(15);
+            onLongPress(el);
+        }, 500);
     });
     container.addEventListener('pointermove', e => { if (timer && Math.hypot(e.clientX - startX, e.clientY - startY) > 10) cancel(); });
     ['pointerup', 'pointercancel', 'pointerleave'].forEach(t => container.addEventListener(t, cancel));
+    container.addEventListener('click', e => { if (suppressClick) { suppressClick = false; e.stopPropagation(); e.preventDefault(); } }, true);
     container.addEventListener('contextmenu', e => { if (e.target.closest(selector)) e.preventDefault(); });
     container.addEventListener('keydown', e => {
         if (e.key !== 'Enter' && e.key !== ' ') return;
@@ -6432,6 +6443,134 @@ async function editParcel(id) {
     saveData();
     renderParcels();
     renderDashboard();
+}
+
+
+// ---------------------------------------------------------------------------
+// HOLD TO EDIT for To-Do (family and private), Shopping, Gifts, Cinema/Home watchlists and Jobs.
+// Rows carry data-hold="kind:..." and open an edit dialog after a half-second press.
+// ---------------------------------------------------------------------------
+function fpWhoOptions(current) {
+    const options = [{ value: 'family', label: 'Family (everyone)' }]
+        .concat(fpHouseholdMembers.map(m => ({ value: m.uid, label: fpMemberDisplayName(m) })));
+    if (current && !options.some(o => o.value === current)) options.push({ value: current, label: fpDisplayAssignee(current) });
+    return options;
+}
+const fpCleanText = v => String(v || '').replace(/\s+/g, ' ').trim();
+
+async function editTodoHold(idx) {
+    const t = todosData[idx];
+    if (!t) return;
+    const r = await fpDialog.form('Edit task', [
+        { key: 'text', label: 'Task', value: t.text || '', maxLength: 200 },
+        { key: 'date', label: 'Due', type: 'date', value: t.date || '' },
+        { key: 'who', label: 'For', type: 'select', options: fpWhoOptions(t.who), value: t.who || 'family' }
+    ], { okLabel: 'Save', deleteLabel: 'Delete' });
+    if (!r) return;
+    if (r.__delete) { fpUndoRemove(() => todosData, idx, () => { renderTodos(); renderDashboard(); }, 'Task removed'); return; }
+    const text = fpCleanText(r.text);
+    if (!text) { showToast('A task needs a name'); return; }
+    t.text = text; t.date = r.date || ''; t.who = r.who || 'family'; t.isEditing = false;
+    saveData(); renderTodos(); renderDashboard();
+}
+
+async function editPrivateTodoHold(id) {
+    const item = privateTodosData.find(x => x.id === id);
+    const collection = privateTodosCollection();
+    if (!item || !collection) return;
+    const r = await fpDialog.form('Edit private item', [
+        { key: 'text', label: 'Reminder', value: item.text || '', maxLength: 200 },
+        { key: 'date', label: 'Due', type: 'date', value: item.date || '' }
+    ], { okLabel: 'Save', deleteLabel: 'Delete' });
+    if (!r) return;
+    if (r.__delete) { deletePrivateTodo(id); return; }
+    const text = fpCleanText(r.text);
+    if (!text) { showToast('Item cannot be empty'); return; }
+    try {
+        await collection.doc(id).update({ text, date: r.date || '', updatedAt: firebase.firestore.FieldValue.serverTimestamp() });
+    } catch (error) {
+        fpLogProblem('private todo edit', error);
+        showToast('Could not edit private item');
+    }
+}
+
+async function editShopHold(type, idx) {
+    const getArr = () => (type === 'foodshop' ? foodShopData : familyShopData);
+    const item = getArr()[idx];
+    if (!item) return;
+    const r = await fpDialog.form('Edit item', [
+        { key: 'text', label: 'Item', value: item.text || '', maxLength: 120 },
+        { key: 'who', label: 'For', type: 'select', options: fpWhoOptions(item.who), value: item.who || 'family' }
+    ], { okLabel: 'Save', deleteLabel: 'Delete' });
+    if (!r) return;
+    if (r.__delete) { fpUndoRemove(getArr, idx, () => { renderShopping(); renderDashboard(); }, 'Item removed'); return; }
+    const text = fpCleanText(r.text);
+    if (!text) { showToast('An item needs a name'); return; }
+    item.text = text; item.who = r.who || 'family'; item.isEditing = false;
+    saveData(); renderShopping(); renderDashboard();
+}
+
+async function editWishlistHold(idx) {
+    const item = wishlistData[idx];
+    if (!item) return;
+    const r = await fpDialog.form('Edit gift idea', [
+        { key: 'title', label: 'Gift idea', value: item.title || '', maxLength: 120 },
+        { key: 'who', label: 'For', type: 'select', options: fpWhoOptions(item.who), value: item.who || 'family' }
+    ], { okLabel: 'Save', deleteLabel: 'Delete' });
+    if (!r) return;
+    if (r.__delete) { fpUndoRemove(() => wishlistData, idx, renderWishlist, 'Gift idea removed'); return; }
+    const title = fpCleanText(r.title);
+    if (!title) { showToast('A gift idea needs a name'); return; }
+    item.title = title; item.who = r.who || 'family';
+    saveData(); renderWishlist();
+}
+
+async function editWatchHold(type, idx) {
+    const item = (destinationsData[type] || [])[idx];
+    if (!item) return;
+    const r = await fpDialog.form(type === 'cinema' ? 'Edit movie' : 'Edit show', [
+        { key: 'title', label: 'Title', value: item.title || '', maxLength: 120 },
+        { key: 'who', label: 'For', type: 'select', options: fpWhoOptions(item.who), value: item.who || 'family' }
+    ], { okLabel: 'Save', deleteLabel: 'Delete' });
+    if (!r) return;
+    if (r.__delete) { fpUndoRemove(() => destinationsData[type], idx, renderWatchlist, type === 'cinema' ? 'Movie removed' : 'Show removed'); return; }
+    const title = fpCleanText(r.title);
+    if (!title) { showToast('A title is needed'); return; }
+    item.title = title; item.who = r.who || 'family';
+    saveData(); renderWatchlist();
+}
+
+async function editJobHold(kIdx, cIdx) {
+    const group = choresData[kIdx];
+    const job = group && group.chores[cIdx];
+    if (job === undefined) return;
+    const current = typeof job === 'string' ? job : (job.text || '');
+    const r = await fpDialog.form('Edit job', [
+        { key: 'text', label: 'Job', value: current, maxLength: 120 }
+    ], { okLabel: 'Save', deleteLabel: 'Delete' });
+    if (!r) return;
+    if (r.__delete) { deleteKidChore(kIdx, cIdx); return; }
+    const text = fpCleanText(r.text);
+    if (!text) { showToast('A job needs a name'); return; }
+    if (typeof job === 'string') group.chores[cIdx] = { text, done: false }; else job.text = text;
+    saveData(); renderChores();
+}
+
+function fpHoldEdit(el) {
+    const parts = String(el.getAttribute('data-hold') || '').split(':');
+    const kind = parts[0];
+    if (kind === 'todo') editTodoHold(Number(parts[1]));
+    else if (kind === 'ptodo') editPrivateTodoHold(parts.slice(1).join(':'));
+    else if (kind === 'foodshop' || kind === 'familyshop') editShopHold(kind, Number(parts[1]));
+    else if (kind === 'wishlist') editWishlistHold(Number(parts[1]));
+    else if (kind === 'cinema' || kind === 'home') editWatchHold(kind, Number(parts[1]));
+    else if (kind === 'job') editJobHold(Number(parts[1]), Number(parts[2]));
+}
+
+function fpInitHoldEdit() {
+    ['todo-list-container', 'foodshop-list-container', 'familyshop-list-container', 'wishlist-list-container',
+     'cinema-list-container', 'home-list-container', 'chores-list-container']
+        .forEach(id => fpAttachLongPress(document.getElementById(id), '[data-hold]', fpHoldEdit));
 }
 
 function fpInitParcelGestures() {
@@ -6513,6 +6652,7 @@ function setAddressPlacesView(mode) {
 }
 
 function renderShopping() {
+    fpInitHoldEdit();
     const foodCont = document.getElementById('foodshop-list-container');
     const famCont = document.getElementById('familyshop-list-container');
 
@@ -6521,7 +6661,7 @@ function renderShopping() {
         if (!filterItem(item.who)) return '';
       const displayWho = fpDisplayAssignee(item.who);
         return `
-            <div class="shopping-item ${item.done ? 'completed' : ''}">
+            <div class="shopping-item ${item.done ? 'completed' : ''}" data-hold="foodshop:${idx}">
                 <div class="shop-left">
                     <input type="checkbox" ${item.done ? 'checked' : ''} onchange="toggleShopCheck('foodshop', ${idx})">
                     ${item.isEditing ? 
@@ -6541,7 +6681,7 @@ function renderShopping() {
         if (!filterItem(item.who)) return '';
         const displayWho = fpDisplayAssignee(item.who);
         return `
-            <div class="shopping-item ${item.done ? 'completed' : ''}">
+            <div class="shopping-item ${item.done ? 'completed' : ''}" data-hold="familyshop:${idx}">
                 <div class="shop-left">
                     <input type="checkbox" ${item.done ? 'checked' : ''} onchange="toggleShopCheck('familyshop', ${idx})">
                     ${item.isEditing ? 
@@ -6906,7 +7046,7 @@ function renderPrivateTodos(container) {
         return;
     }
     container.innerHTML = privateTodosData.map(item => `
-        <div class="todo-divider-item ${item.done ? 'completed' : ''}">
+        <div class="todo-divider-item ${item.done ? 'completed' : ''}" data-hold="ptodo:${fpSafeId(item.id)}">
             <input type="checkbox" ${item.done ? 'checked' : ''} onchange="togglePrivateTodo('${fpSafeId(item.id)}', this.checked)" aria-label="Mark private item complete">
             <div class="todo-divider-content">
                 ${fpEditingPrivateId === item.id
@@ -7127,6 +7267,7 @@ async function clearCompletedTodos() {
 }
 
 function renderTodos() {
+    fpInitHoldEdit();
     const container = document.getElementById('todo-list-container');
     if (!container) return;
     if (viewMode === 'family' && activeTodoScope === 'private') activeTodoScope = 'family';
@@ -7184,7 +7325,7 @@ function renderTodos() {
         : shared.map(({task:t, idx}) => {
             const displayWho = fpDisplayAssignee(t.who) || 'Family';
             return `
-                <div class="todo-divider-item ${t.done ? 'completed' : ''}">
+                <div class="todo-divider-item ${t.done ? 'completed' : ''}" data-hold="todo:${idx}">
                     <input type="checkbox" ${t.done ? 'checked' : ''} onchange="toggleTodoCheck(${idx})" aria-label="Mark task complete">
                     <div class="todo-divider-content">
                         ${t.isEditing
@@ -7210,6 +7351,7 @@ function addWatchlistItem(type) {
 }
 
 function renderWatchlist() {
+    fpInitHoldEdit();
     const cinemaCont = document.getElementById('cinema-list-container');
     const homeCont = document.getElementById('home-list-container');
 
@@ -7220,7 +7362,7 @@ function renderWatchlist() {
         if (!filterItem(item.who)) return '';
        const displayWho = fpDisplayAssignee(item.who);
         return `
-            <div class="compact-scoped-item">
+            <div class="compact-scoped-item" data-hold="cinema:${idx}">
                 <span class="compact-scoped-label">🎬 ${escapeToolText(item.title)}</span>
                 <div style="display:flex; align-items:center; gap:6px;">
            <span class="compact-scoped-tag bg-${fpAssigneeStyle(item.who)}" onclick="cycleAssignee('cinema', ${idx})">${escapeToolText(displayWho)}</span>
@@ -7234,7 +7376,7 @@ function renderWatchlist() {
         if (!filterItem(item.who)) return '';
         const displayWho = fpDisplayAssignee(item.who);
         return `
-            <div class="compact-scoped-item">
+            <div class="compact-scoped-item" data-hold="home:${idx}">
                 <span class="compact-scoped-label">📺 ${escapeToolText(item.title)}</span>
                 <div style="display:flex; align-items:center; gap:6px;">
          <span class="compact-scoped-tag bg-${fpAssigneeStyle(item.who)}" onclick="cycleAssignee('home', ${idx})">${escapeToolText(displayWho)}</span>
@@ -7332,6 +7474,7 @@ async function choreGroupMenu(idx) {
 }
 
 function renderChores() {
+    fpInitHoldEdit();
     const container = document.getElementById('chores-list-container');
     if (!container) return;
     const addHtml = `<div class="compact-scoped-add-group" style="margin:4px 0 8px;"><input type="text" id="kid-name-input" class="compact-scoped-input" placeholder="Add a group (a person, room, colour…)" maxlength="40" enterkeyhint="done" onkeydown="if(event.key==='Enter') addKid()"><button class="compact-scoped-add-btn" onclick="addKid()" aria-label="Add group">+</button></div>`;
@@ -7351,7 +7494,7 @@ function renderChores() {
                 ${k.chores.length === 0 ? '<span style="font-size:0.8rem; color:var(--muted); padding:2px 0;">Nothing here yet.</span>' : k.chores.map((c, cIdx) => {
                     const choreText = typeof c === 'string' ? c : c.text;
                     return `
-                        <div class="compact-scoped-item">
+                        <div class="compact-scoped-item" data-hold="job:${kIdx}:${cIdx}">
                             <div class="compact-scoped-left">
                                 <input type="checkbox" class="compact-scoped-checkbox" ${typeof c === 'object' && c.done ? 'checked' : ''} onchange="toggleKidChore(${kIdx}, ${cIdx})" aria-label="Mark job done">
                                 <span class="todo-item-label">${escapeToolText(choreText)}</span>
@@ -7388,12 +7531,13 @@ function addWishlistItem() {
 }
 
 function renderWishlist() {
+    fpInitHoldEdit();
     const filtered = wishlistData.filter(w => filterItem(w.who));
     document.getElementById('wishlist-list-container').innerHTML = filtered.length === 0 ? `<div class="list-empty" style="font-size:0.85rem; padding:0.8rem;">Wishlist is empty.</div>` : wishlistData.map((w, idx) => {
         if (!filterItem(w.who)) return '';
        const displayWho = fpDisplayAssignee(w.who);
         return `
-            <div class="wishlist-scoped-item">
+            <div class="wishlist-scoped-item" data-hold="wishlist:${idx}">
                 <span class="todo-item-label">🎁 ${escapeToolText(w.title)}</span>
                 <div style="display:flex; align-items:center; gap:6px;">
     <span class="compact-scoped-tag bg-${fpAssigneeStyle(w.who)}" onclick="cycleAssignee('wishlist', ${idx})">${escapeToolText(displayWho)}</span>
