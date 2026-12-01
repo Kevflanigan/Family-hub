@@ -1,6 +1,6 @@
 // FamilyPlan service worker: lets the app open offline, install on a phone and show push notifications.
 // Bump CACHE whenever you upload a new build so phones drop the old copy.
-const CACHE = 'familyplan-2.42-2026-11-29.5';
+const CACHE = 'familyplan-2.46-2026-11-30.2';
 const SHELL = ['./', 'index.html', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'apple-touch-icon.png', 'familiplan-icon.png'];
 
 self.addEventListener('install', e => {
@@ -33,6 +33,7 @@ self.addEventListener('push', e => {
     icon: 'icon-192.png',
     badge: 'icon-192.png',
     tag: n.tag || 'familyplan',
+    renotify: true,   // alert again even if an older notification with the same tag is still showing
     data: { url: n.url || './' }
   }));
 });

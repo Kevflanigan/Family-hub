@@ -2035,6 +2035,15 @@ html[data-theme="dark"] .setup-row.done .setup-tick{color:#0f1719}
 .notif-sub { margin:14px 0 4px; font-size:.95rem; }
 .notif-row { display:flex; align-items:center; gap:12px; min-height:44px; font-weight:700; }
 .notif-when { display:grid; grid-template-columns:1fr 1fr; gap:8px; margin:4px 0 6px; }
+
+/* Hold-to-edit parcels and the multi-field dialog */
+.parcel-main { cursor:pointer; -webkit-user-select:none; user-select:none; -webkit-touch-callout:none; border-radius:10px; }
+.parcel-main:active { background:rgba(127,127,127,.10); }
+.parcel-main:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
+.fp-dialog .fp-field { display:flex; flex-direction:column; gap:4px; margin:0 0 12px; font-size:.78rem; font-weight:700; color:var(--muted); }
+.fp-dialog .fp-field input, .fp-dialog .fp-field select { width:100%; box-sizing:border-box; height:46px; margin:0; padding:0 12px; font-size:1rem; font-weight:400; color:var(--text); background:var(--card); border:1px solid var(--border); border-radius:12px; }
+.fp-dialog-actions .fp-delete-left { margin-right:auto; flex:0 0 auto; color:#b42318; }
+html[data-theme="dark"] .fp-dialog-actions .fp-delete-left { color:#f08a80; }
 </style>
 </head>
 <body>
@@ -2103,7 +2112,7 @@ html[data-theme="dark"] .setup-row.done .setup-tick{color:#0f1719}
           </form>
           <div class="auth-message" id="auth-message" role="status" aria-live="polite"></div>
           <button class="auth-secondary" type="button" onclick="window.fpShowChildGate()">Child joining a family?</button>
-          <p class="auth-small" id="auth-version-label">Version 2.45 · build 2026-11-30.1</p>
+          <p class="auth-small" id="auth-version-label">Version 2.47 · build 2026-11-30.3</p>
           <p class="auth-small">Each adult or family member has their own account. Signing in with Google skips the email check. If you use an email and password instead, verify your email first. Then create a household or join one with an invitation code.</p>
         </div>
 
@@ -2510,7 +2519,7 @@ html[data-theme="dark"] .setup-row.done .setup-tick{color:#0f1719}
         <div id="shopping-parcels-panel" style="display:none;">
             <section class="card">
                 <div class="card-header"><div class="card-title">📦 Parcels</div></div>
-                <p class="tool-note" style="margin:0 0 10px;">Deliveries you're expecting. They appear on Home in the week they are due.</p>
+                <p class="tool-note" style="margin:0 0 10px;">Deliveries you're expecting. Hold a parcel to edit it. They appear on Home in the week they are due.</p>
                 <div class="parcel-form">
                     <input type="text" id="parcel-title" class="form-input input-full" placeholder="What's arriving?" maxlength="80" enterkeyhint="done" onkeydown="if(event.key==='Enter') addParcel()">
                     <label class="field-stack"><span>Expected</span><input type="date" id="parcel-date" class="form-input"></label>
@@ -2773,7 +2782,7 @@ html[data-theme="dark"] .setup-row.done .setup-tick{color:#0f1719}
     <!-- Account page -->
     <div id="view-account" class="view">
         <section class="card acct-head">
-            <div class="acct-head-text"><div class="card-title">⚙️ Account</div><p class="tool-note" id="app-version-label">Version 2.45 · build 2026-11-30.1</p></div>
+            <div class="acct-head-text"><div class="card-title">⚙️ Account</div><p class="tool-note" id="app-version-label">Version 2.47 · build 2026-11-30.3</p></div>
             <button type="button" class="tool-btn secondary acct-signout" onclick="fpSignOut()">Sign out</button>
         </section>
 <div class="calendar-main-tabs" role="tablist" aria-label="Account sections" id="account-tabs">
@@ -3188,7 +3197,8 @@ const fpDialog = (() => {
             const close = value => { backdrop.remove(); document.removeEventListener('keydown', onKey, true); resolve(value); };
             const onKey = e => { if (e.key === 'Escape') { e.stopPropagation(); close(null); } };
             document.addEventListener('keydown', onKey, true);
-            backdrop.addEventListener('click', e => { if (e.target === backdrop) close(null); });
+            const openedAt = Date.now();
+            backdrop.addEventListener('click', e => { if (e.target === backdrop && Date.now() - openedAt > 400) close(null); });
             build(box, close);
             document.body.appendChild(backdrop);
             const focusTarget = box.querySelector('input,button.primary');
@@ -3225,6 +3235,40 @@ const fpDialog = (() => {
                 input.addEventListener('keydown', e => { if (e.key === 'Enter') close(input.value); });
                 box.appendChild(input);
                 actions(box, close, okLabel, false, () => input.value);
+            });
+        },
+        form(title, fields, { okLabel = 'Save', deleteLabel = '' } = {}) {
+            return open((box, close) => {
+                box.appendChild(el('h4', {}, title));
+                const inputs = {};
+                fields.forEach(f => {
+                    const wrap = el('label', { className: 'fp-field' });
+                    wrap.appendChild(el('span', {}, f.label));
+                    let input;
+                    if (f.type === 'select') {
+                        input = el('select', {});
+                        (f.options || []).forEach(o => input.appendChild(el('option', { value: o.value }, o.label)));
+                        input.value = f.value;
+                    } else {
+                        input = el('input', { type: f.type || 'text', value: f.value || '' });
+                        if (f.maxLength) input.maxLength = f.maxLength;
+                    }
+                    inputs[f.key] = input;
+                    wrap.appendChild(input);
+                    box.appendChild(wrap);
+                });
+                const row = el('div', { className: 'fp-dialog-actions' });
+                if (deleteLabel) {
+                    const del = el('button', { type: 'button', className: 'tool-btn secondary fp-delete-left' }, deleteLabel);
+                    del.onclick = () => close({ __delete: true });
+                    row.appendChild(del);
+                }
+                const cancel = el('button', { type: 'button', className: 'tool-btn secondary' }, 'Cancel');
+                const ok = el('button', { type: 'button', className: 'tool-btn primary' }, okLabel);
+                cancel.onclick = () => close(null);
+                ok.onclick = () => { const out = {}; Object.keys(inputs).forEach(k => { out[k] = inputs[k].value; }); close(out); };
+                row.append(cancel, ok);
+                box.appendChild(row);
             });
         },
         choose(title, options, selected) {
@@ -3877,6 +3921,7 @@ function fpAttachSharedListeners(){
 }
 
 function fpUpdateHouseholdPanel(){
+  try{fpRefreshPushToken();}catch(e){}
   const signedInMember = fpHouseholdMembers.find(member => member.uid === firebaseUser?.uid) || fpMemberData;
   const signedInName = String(signedInMember?.displayName || signedInMember?.name || firebaseUser?.displayName || (firebaseUser?.email || '').split('@')[0] || 'My account').trim();
   const householdLabel = String(fpHouseholdName || 'Your household').trim();
@@ -4817,7 +4862,7 @@ async function fpApproveJoinRequest(uid,approve){
 }
 window.fpApproveJoinRequest=fpApproveJoinRequest;
 
-const FP_VERSION='2.45',FP_BUILD='2026-11-30.1';
+const FP_VERSION='2.47',FP_BUILD='2026-11-30.3';
 // ================= Problem log =================
 // Keeps the last 50 problems on this phone. Adults also send a short note (error text and screen name only,
 // never lists, names of entries or email addresses) so the household owner can see what is going wrong.
@@ -5221,6 +5266,38 @@ async function fpEnableNotifications() {
         fpRenderNotifications();
     }
 }
+
+
+// Keeps this phone's push token current: Chrome can change it (site data cleared, app update), and the
+// sender drops tokens Google reports as gone. Runs once per sign-in when notifications are on for this phone.
+let fpPushRefreshedFor = null;
+async function fpRefreshPushToken() {
+    try {
+        if (!firebaseUser || !firebaseDb || !FP_VAPID_PUBLIC_KEY || !fpPushSupported()) return;
+        if (Notification.permission !== 'granted' || fpPushRefreshedFor === firebaseUser.uid) return;
+        const stored = localStorage.getItem(FP_PUSH_TOKEN_KEY);
+        if (!stored) return;   // the person has not turned notifications on for this phone
+        fpPushRefreshedFor = firebaseUser.uid;
+        const registration = await navigator.serviceWorker.ready;
+        const token = await firebase.messaging().getToken({ vapidKey: FP_VAPID_PUBLIC_KEY, serviceWorkerRegistration: registration });
+        if (!token) return;
+        const stamp = firebase.firestore.FieldValue.serverTimestamp();
+        // arrayUnion is safe to repeat; it also restores the token if the sender had dropped it.
+        await fpNotifRef().set({
+            tokens: firebase.firestore.FieldValue.arrayUnion(token),
+            tz: Intl.DateTimeFormat().resolvedOptions().timeZone || 'Europe/London',
+            updatedAt: stamp
+        }, { merge: true });
+        if (token !== stored) {
+            await fpNotifRef().set({ tokens: firebase.firestore.FieldValue.arrayRemove(stored), updatedAt: stamp }, { merge: true });
+            localStorage.setItem(FP_PUSH_TOKEN_KEY, token);
+        }
+    } catch (e) {
+        fpPushRefreshedFor = null;
+        fpLogProblem('notifications refresh', e);
+    }
+}
+window.fpRefreshPushToken = fpRefreshPushToken;
 
 async function fpDisableNotifications() {
     try {
@@ -6309,12 +6386,66 @@ function clearArrivedParcels() {
     showToast(`Cleared ${arrived.length} arrived parcel${arrived.length === 1 ? '' : 's'}`);
 }
 
+
+// Hold an item for half a second to run an action (used for editing parcels).
+// Ignores presses on buttons/checkboxes and cancels if the finger moves (scrolling).
+function fpAttachLongPress(container, selector, onLongPress) {
+    if (!container || container.dataset.longPress) return;
+    container.dataset.longPress = '1';
+    let timer = null, startX = 0, startY = 0;
+    const cancel = () => { if (timer) clearTimeout(timer); timer = null; };
+    container.addEventListener('pointerdown', e => {
+        const el = e.target.closest(selector);
+        if (!el || e.target.closest('input,button,a,select')) return;
+        startX = e.clientX; startY = e.clientY;
+        cancel();
+        timer = setTimeout(() => { timer = null; if (navigator.vibrate) navigator.vibrate(15); onLongPress(el); }, 500);
+    });
+    container.addEventListener('pointermove', e => { if (timer && Math.hypot(e.clientX - startX, e.clientY - startY) > 10) cancel(); });
+    ['pointerup', 'pointercancel', 'pointerleave'].forEach(t => container.addEventListener(t, cancel));
+    container.addEventListener('contextmenu', e => { if (e.target.closest(selector)) e.preventDefault(); });
+    container.addEventListener('keydown', e => {
+        if (e.key !== 'Enter' && e.key !== ' ') return;
+        const el = e.target.closest(selector);
+        if (el && e.target === el) { e.preventDefault(); onLongPress(el); }
+    });
+}
+
+async function editParcel(id) {
+    const parcel = parcelsData.find(x => x.id === id);
+    if (!parcel) return;
+    const whoOptions = [{ value: 'family', label: 'Family (everyone)' }]
+        .concat(fpHouseholdMembers.map(m => ({ value: m.uid, label: fpMemberDisplayName(m) })));
+    if (parcel.who && !whoOptions.some(o => o.value === parcel.who)) whoOptions.push({ value: parcel.who, label: fpDisplayAssignee(parcel.who) });
+    const result = await fpDialog.form('Edit parcel', [
+        { key: 'title', label: "What's arriving?", value: parcel.title, maxLength: 80 },
+        { key: 'date', label: 'Expected', type: 'date', value: parcel.date || '' },
+        { key: 'who', label: 'For', type: 'select', options: whoOptions, value: parcel.who || 'family' }
+    ], { okLabel: 'Save', deleteLabel: 'Delete' });
+    if (!result) return;
+    if (result.__delete) { deleteParcel(id); return; }
+    const title = String(result.title || '').replace(/\s+/g, ' ').trim();
+    if (!title) { showToast('A parcel needs a name'); return; }
+    parcel.title = title;
+    parcel.date = result.date || '';
+    parcel.who = result.who || 'family';
+    saveData();
+    renderParcels();
+    renderDashboard();
+}
+
+function fpInitParcelGestures() {
+    const open = el => { const id = el.getAttribute('data-parcel-id'); if (id) editParcel(id); };
+    fpAttachLongPress(document.getElementById('parcel-list-container'), '.parcel-main', open);
+    fpAttachLongPress(document.getElementById('dash-parcels'), '.parcel-main', open);
+}
+
 function parcelRowHtml(x) {
     const info = parcelDayInfo(x.date);
     const person = x.who && x.who !== 'family' ? fpWhoTagHtml(x.who, 'wp-pill-who') : '';
     return `<div class="parcel-row${x.arrived ? ' is-arrived' : ''}">
         <input type="checkbox" class="compact-scoped-checkbox" ${x.arrived ? 'checked' : ''} onchange="toggleParcelArrived('${escapeToolText(x.id)}')" aria-label="Mark as arrived">
-        <div class="parcel-main">
+        <div class="parcel-main" data-parcel-id="${escapeToolText(x.id)}" tabindex="0" role="button" aria-label="Parcel: ${escapeToolText(x.title)}. Hold to edit.">
             <div class="parcel-title">${escapeToolText(x.title)}</div>
             <div class="parcel-meta"><span class="todo-due${x.arrived ? '' : info.cls}">${escapeToolText(x.arrived ? 'Arrived' : info.label)}</span>${person}</div>
         </div>
@@ -6323,6 +6454,7 @@ function parcelRowHtml(x) {
 }
 
 function renderParcels() {
+    fpInitParcelGestures();
     const list = document.getElementById('parcel-list-container');
     const tab = document.getElementById('shopping-toggle-parcels');
     const waiting = parcelsData.filter(x => !x.arrived);
