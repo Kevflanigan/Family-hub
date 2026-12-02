@@ -2047,6 +2047,13 @@ html[data-theme="dark"] .fp-dialog-actions .fp-delete-left { color:#f08a80; }
 
 /* Hold-to-edit rows */
 [data-hold]:not(:focus-within) { -webkit-user-select:none; user-select:none; -webkit-touch-callout:none; }
+
+/* Plan the week + textarea in dialogs */
+.meal-plan-actions { margin:2px 0 10px; }
+.meal-plan-actions .tool-btn { width:100%; min-height:44px; }
+.fp-dialog { max-height:92vh; overflow-y:auto; }
+.fp-dialog .fp-field textarea { width:100%; box-sizing:border-box; min-height:180px; padding:10px 12px; font:inherit; font-size:1rem; font-weight:400; line-height:1.4; color:var(--text); background:var(--card); border:1px solid var(--border); border-radius:12px; resize:vertical; }
+.fp-dialog-actions { flex-wrap:wrap; }
 </style>
 </head>
 <body>
@@ -2115,7 +2122,7 @@ html[data-theme="dark"] .fp-dialog-actions .fp-delete-left { color:#f08a80; }
           </form>
           <div class="auth-message" id="auth-message" role="status" aria-live="polite"></div>
           <button class="auth-secondary" type="button" onclick="window.fpShowChildGate()">Child joining a family?</button>
-          <p class="auth-small" id="auth-version-label">Version 2.48 · build 2026-11-30.4</p>
+          <p class="auth-small" id="auth-version-label">Version 2.49 · build 2026-12-02.1</p>
           <p class="auth-small">Each adult or family member has their own account. Signing in with Google skips the email check. If you use an email and password instead, verify your email first. Then create a household or join one with an invitation code.</p>
         </div>
 
@@ -2516,6 +2523,7 @@ html[data-theme="dark"] .fp-dialog-actions .fp-delete-left { color:#f08a80; }
         <div id="shopping-meals-panel">
             <section class="card" style="margin-bottom:0.8rem;">
                 <div class="card-header meal-planner-heading"><div class="card-title">🍽️ Meal Planner</div><div class="meal-cook-heading">Who's cooking?</div></div>
+                <div class="meal-plan-actions"><button type="button" class="tool-btn secondary" onclick="fpPlanWeekMeals()">✏️ Plan the whole week</button></div>
                 <div id="meal-list-container" class="list-container"></div>
             </section>
         </div>
@@ -2785,7 +2793,7 @@ html[data-theme="dark"] .fp-dialog-actions .fp-delete-left { color:#f08a80; }
     <!-- Account page -->
     <div id="view-account" class="view">
         <section class="card acct-head">
-            <div class="acct-head-text"><div class="card-title">⚙️ Account</div><p class="tool-note" id="app-version-label">Version 2.48 · build 2026-11-30.4</p></div>
+            <div class="acct-head-text"><div class="card-title">⚙️ Account</div><p class="tool-note" id="app-version-label">Version 2.49 · build 2026-12-02.1</p></div>
             <button type="button" class="tool-btn secondary acct-signout" onclick="fpSignOut()">Sign out</button>
         </section>
 <div class="calendar-main-tabs" role="tablist" aria-label="Account sections" id="account-tabs">
@@ -3240,7 +3248,7 @@ const fpDialog = (() => {
                 actions(box, close, okLabel, false, () => input.value);
             });
         },
-        form(title, fields, { okLabel = 'Save', deleteLabel = '' } = {}) {
+        form(title, fields, { okLabel = 'Save', deleteLabel = '', extraLabel = '' } = {}) {
             return open((box, close) => {
                 box.appendChild(el('h4', {}, title));
                 const inputs = {};
@@ -3248,7 +3256,10 @@ const fpDialog = (() => {
                     const wrap = el('label', { className: 'fp-field' });
                     wrap.appendChild(el('span', {}, f.label));
                     let input;
-                    if (f.type === 'select') {
+                    if (f.type === 'textarea') {
+                        input = el('textarea', { rows: f.rows || 6, value: f.value || '' });
+                        if (f.placeholder) input.placeholder = f.placeholder;
+                    } else if (f.type === 'select') {
                         input = el('select', {});
                         (f.options || []).forEach(o => input.appendChild(el('option', { value: o.value }, o.label)));
                         input.value = f.value;
@@ -3265,6 +3276,11 @@ const fpDialog = (() => {
                     const del = el('button', { type: 'button', className: 'tool-btn secondary fp-delete-left' }, deleteLabel);
                     del.onclick = () => close({ __delete: true });
                     row.appendChild(del);
+                }
+                if (extraLabel) {
+                    const extra = el('button', { type: 'button', className: 'tool-btn secondary' }, extraLabel);
+                    extra.onclick = () => close({ __extra: true });
+                    row.appendChild(extra);
                 }
                 const cancel = el('button', { type: 'button', className: 'tool-btn secondary' }, 'Cancel');
                 const ok = el('button', { type: 'button', className: 'tool-btn primary' }, okLabel);
@@ -4865,7 +4881,7 @@ async function fpApproveJoinRequest(uid,approve){
 }
 window.fpApproveJoinRequest=fpApproveJoinRequest;
 
-const FP_VERSION='2.48',FP_BUILD='2026-11-30.4';
+const FP_VERSION='2.49',FP_BUILD='2026-12-02.1';
 // ================= Problem log =================
 // Keeps the last 50 problems on this phone. Adults also send a short note (error text and screen name only,
 // never lists, names of entries or email addresses) so the household owner can see what is going wrong.
@@ -6278,17 +6294,123 @@ const cookName = fpDisplayAssignee(m.cook);
     }).join('');
 }
 
+
+// ---------------------------------------------------------------------------
+// LISTS FROM DICTATION: "- Eggs - beer - biscuits" becomes separate items.
+// Splits on new lines, semicolons, commas and dash/bullet markers; never on the word "and".
+// ---------------------------------------------------------------------------
+function fpSplitList(raw) {
+    let t = String(raw || '').replace(/\r/g, '\n');
+    t = t.replace(/(^|\s)[-–—•·*]\s+/g, '\n');            // "- eggs - beer", "• eggs"
+    t = t.replace(/(^|\s)\d{1,2}[.)]\s+/g, '\n');          // "1. eggs 2. beer", "2) beer"
+    const seen = new Set(), out = [];
+    t.split(/[\n;,]+/).forEach(part => {
+        let item = part.replace(/^\s*(and|plus|also)\s+/i, '')
+            .replace(/^[\s\-–—•·*.:]+|[\s\-–—•·*.:]+$/g, '')
+            .replace(/\s+/g, ' ').trim();
+        if (!item) return;
+        item = item.charAt(0).toUpperCase() + item.slice(1);
+        const key = item.toLowerCase();
+        if (seen.has(key)) return;
+        seen.add(key);
+        out.push(item);
+    });
+    return out;
+}
+
+// Whole-week meal entry. Lines can start with a day ("Mon: Pie", "Tuesday - Curry") or just be in order from Monday.
+const FP_DAY_LONG = { Mon: 'Monday', Tue: 'Tuesday', Wed: 'Wednesday', Thu: 'Thursday', Fri: 'Friday', Sat: 'Saturday', Sun: 'Sunday' };
+const FP_DAY_PREFIX = /^(mon(?:day)?|tue(?:s(?:day)?)?|wed(?:nesday)?|thu(?:r(?:s(?:day)?)?)?|fri(?:day)?|sat(?:urday)?|sun(?:day)?)\s*(?:[:\-–—.]\s*(.*))?$/i;
+function fpParseMealPlan(raw, days) {
+    let t = String(raw || '').replace(/\r/g, '\n');
+    t = t.replace(/(^|\s)[-–—•·*]\s+/g, '\n');
+    t = t.replace(/(^|\s)\d{1,2}[.)]\s+/g, '\n');
+    let lines = t.split(/[\n;]+/).map(x => x.trim()).filter(Boolean);
+    if (lines.length === 1 && lines[0].includes(',') && !FP_DAY_PREFIX.test(lines[0])) lines = lines[0].split(',').map(x => x.trim()).filter(Boolean);
+    const tidy = x => { x = String(x || '').replace(/^\s*(and|plus|then)\s+/i, '').replace(/\s+/g, ' ').trim(); return x ? x.charAt(0).toUpperCase() + x.slice(1) : ''; };
+    const dayKey = name => days.find(d => d.toLowerCase() === name.slice(0, 3).toLowerCase());
+    const result = {};
+    let seq = 0, ignored = 0;
+    for (let i = 0; i < lines.length; i++) {
+        const m = lines[i].match(FP_DAY_PREFIX);
+        const key = m ? dayKey(m[1]) : null;
+        if (m && key) {
+            let meal = (m[2] || '').trim();
+            // "Mon" on its own line followed by an un-dayed line: that line is Monday's meal.
+            if (!meal && i + 1 < lines.length && !(FP_DAY_PREFIX.test(lines[i + 1]) && dayKey(lines[i + 1].match(FP_DAY_PREFIX)[1]))) meal = lines[++i];
+            result[key] = tidy(meal);
+            seq = days.indexOf(key) + 1;
+            continue;
+        }
+        while (seq < days.length && result[days[seq]] !== undefined) seq++;
+        if (seq >= days.length) { ignored++; continue; }
+        result[days[seq]] = tidy(lines[i]);
+        seq++;
+    }
+    return { result, ignored };
+}
+
+async function fpPlanWeekMeals() {
+    const days = mealsData.map(m => m.day);
+    const text = mealsData.map(m => `${FP_DAY_LONG[m.day] || m.day}: ${m.meal || ''}`).join('\n');
+    const r = await fpDialog.form('Plan the week', [
+        { key: 'text', type: 'textarea', rows: 8, label: 'One line per day. Edit here, paste a list, or dictate the whole week.', value: text }
+    ], { okLabel: 'Save week', deleteLabel: 'Clear all' });
+    if (!r) return;
+    const before = mealsData.map(m => m.meal);
+    let message, ignored = 0;
+    if (r.__delete) {
+        mealsData.forEach(m => { m.meal = ''; });
+        message = 'Week cleared';
+    } else {
+        const parsed = fpParseMealPlan(r.text, days);
+        ignored = parsed.ignored;
+        if (!Object.keys(parsed.result).length) { showToast('No meals found'); return; }
+        mealsData.forEach(m => { if (parsed.result[m.day] !== undefined) m.meal = parsed.result[m.day]; });
+        message = 'Week updated' + (ignored ? ` · ${ignored} extra ignored` : '');
+    }
+    saveData(); renderMeals(); renderDashboard();
+    showUndoToast(message, () => {
+        mealsData.forEach((m, i) => { m.meal = before[i] ?? ''; });
+        saveData(); renderMeals(); renderDashboard();
+    });
+}
+window.fpPlanWeekMeals = fpPlanWeekMeals;
+
 function addInlineShop(type) {
     const inputId = type === 'foodshop' ? 'foodshop-quick-input' : 'familyshop-quick-input';
     const input = document.getElementById(inputId);
     if (!input || !input.value.trim()) return;
-    const target = type === 'foodshop' ? foodShopData : familyShopData;
-    target.push({ text: input.value.trim(), who: currentUser, done: false, isEditing: false });
+    const getTarget = () => (type === 'foodshop' ? foodShopData : familyShopData);
+    const raw = input.value.trim();
+    const parts = fpSplitList(raw);
+    if (parts.length <= 1) {
+        getTarget().push({ text: raw, who: currentUser, done: false, isEditing: false });
+        input.value = '';
+        saveData();
+        renderShopping();
+        renderDashboard();
+        showToast('Item added to list');
+        return;
+    }
+    // Several items in one go (for example from dictation): add each one separately.
+    const existing = new Set(getTarget().map(i => String(i.text || '').trim().toLowerCase()));
+    const fresh = parts.filter(text => !existing.has(text.toLowerCase()));
+    const skipped = parts.length - fresh.length;
     input.value = '';
+    if (!fresh.length) { showToast('Those items are already on the list'); return; }
+    const added = fresh.map(text => ({ text, who: currentUser, done: false, isEditing: false }));
+    added.forEach(item => getTarget().push(item));
     saveData();
     renderShopping();
     renderDashboard();
-    showToast('Item added to list');
+    showUndoToast(`Added ${added.length} items` + (skipped ? ` · ${skipped} already on the list` : ''), () => {
+        const arr = getTarget();
+        added.forEach(item => { const i = arr.indexOf(item); if (i >= 0) arr.splice(i, 1); });
+        saveData();
+        renderShopping();
+        renderDashboard();
+    });
 }
 
 function toggleShopCheck(type, idx) {
@@ -6498,12 +6620,28 @@ async function editShopHold(type, idx) {
     const getArr = () => (type === 'foodshop' ? foodShopData : familyShopData);
     const item = getArr()[idx];
     if (!item) return;
+    const parts = fpSplitList(item.text);
     const r = await fpDialog.form('Edit item', [
-        { key: 'text', label: 'Item', value: item.text || '', maxLength: 120 },
+        { key: 'text', label: 'Item', value: item.text || '', maxLength: 400 },
         { key: 'who', label: 'For', type: 'select', options: fpWhoOptions(item.who), value: item.who || 'family' }
-    ], { okLabel: 'Save', deleteLabel: 'Delete' });
+    ], { okLabel: 'Save', deleteLabel: 'Delete', extraLabel: parts.length > 1 ? `Split into ${parts.length}` : '' });
     if (!r) return;
     if (r.__delete) { fpUndoRemove(getArr, idx, () => { renderShopping(); renderDashboard(); }, 'Item removed'); return; }
+    if (r.__extra) {
+        const newItems = parts.map(text => ({ text, who: item.who || 'family', done: !!item.done, isEditing: false }));
+        const arr = getArr();
+        const at = arr.indexOf(item);
+        if (at < 0) return;
+        arr.splice(at, 1, ...newItems);
+        saveData(); renderShopping(); renderDashboard();
+        showUndoToast(`Split into ${newItems.length} items`, () => {
+            const a = getArr();
+            newItems.forEach(n => { const i = a.indexOf(n); if (i >= 0) a.splice(i, 1); });
+            a.splice(Math.min(at, a.length), 0, item);
+            saveData(); renderShopping(); renderDashboard();
+        });
+        return;
+    }
     const text = fpCleanText(r.text);
     if (!text) { showToast('An item needs a name'); return; }
     item.text = text; item.who = r.who || 'family'; item.isEditing = false;
