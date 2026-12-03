@@ -2054,6 +2054,22 @@ html[data-theme="dark"] .fp-dialog-actions .fp-delete-left { color:#f08a80; }
 .fp-dialog { max-height:92vh; overflow-y:auto; }
 .fp-dialog .fp-field textarea { width:100%; box-sizing:border-box; min-height:180px; padding:10px 12px; font:inherit; font-size:1rem; font-weight:400; line-height:1.4; color:var(--text); background:var(--card); border:1px solid var(--border); border-radius:12px; resize:vertical; }
 .fp-dialog-actions { flex-wrap:wrap; }
+
+/* Dark mode: ticks on dark-filled checkboxes are white (shopping, chores, dashboard, reminders) */
+html[data-theme="dark"] .shopping-item input[type="checkbox"]:checked::after,
+html[data-theme="dark"] .compact-scoped-checkbox:checked::after,
+html[data-theme="dark"] .dashboard-task-checkbox:checked::after { color:#fff; }
+
+/* Calendar header: slimmer tab bar and month header (tap targets stay 44px) */
+#view-calendar .calendar-main-tabs { padding:3px !important; gap:4px !important; margin-bottom:8px !important; border-radius:12px !important; }
+#view-calendar .calendar-main-tabs .cal-main-tab { padding-top:0; padding-bottom:0; font-size:.82rem; border-radius:10px; }
+.card-calendar-wrapper { padding-top:.5rem; padding-bottom:.5rem; }
+.card-calendar-header { margin-bottom:.35rem; }
+.card-calendar-header .card-title { font-size:1.05rem; }
+.card-calendar-header .cal-nav-btn { position:relative; isolation:isolate; border:0 !important; background:transparent !important; box-shadow:none !important; font-size:.9rem; }
+.card-calendar-header .cal-nav-btn::before { content:""; position:absolute; inset:4px; z-index:-1; border-radius:12px; background:#fff; border:1px solid #dce7e1; }
+html[data-theme="dark"] .card-calendar-header .cal-nav-btn { background:transparent !important; border:0 !important; box-shadow:none !important; }
+html[data-theme="dark"] .card-calendar-header .cal-nav-btn::before { background:#27393f; border-color:var(--border); }
 </style>
 </head>
 <body>
@@ -4881,7 +4897,7 @@ async function fpApproveJoinRequest(uid,approve){
 }
 window.fpApproveJoinRequest=fpApproveJoinRequest;
 
-const FP_VERSION='2.49',FP_BUILD='2026-12-02.1';
+const FP_VERSION='2.50',FP_BUILD='2026-12-03.2';
 // ================= Problem log =================
 // Keeps the last 50 problems on this phone. Adults also send a short note (error text and screen name only,
 // never lists, names of entries or email addresses) so the household owner can see what is going wrong.
