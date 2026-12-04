@@ -2399,6 +2399,23 @@ html[data-theme="dark"] .card-calendar-header .cal-nav-btn::before { background:
             </div>
         </div>
     </div>
+    <div id="reminder-modal" class="modal-overlay" onclick="if(event.target === this) fpReminderClose('dismiss')">
+        <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="reminder-modal-title">
+            <h3 id="reminder-modal-title" style="margin:0 0 8px;">Reminder</h3>
+            <p class="tool-note" id="reminder-modal-lead">Time to plan this week's meals 🍽</p>
+            <div class="household-management-list">
+                <div class="household-request-card">
+                    <strong>Plan the week's meals</strong>
+                    <small id="reminder-modal-detail"></small>
+                    <div class="household-request-actions">
+                        <button class="tool-btn" type="button" onclick="fpReminderClose('plan')">Plan meals</button>
+                        <button class="tool-btn secondary" type="button" onclick="fpReminderClose('later')">In 1 hour</button>
+                    </div>
+                </div>
+            </div>
+            <button type="button" class="tool-btn secondary" onclick="fpReminderClose('dismiss')">Close</button>
+        </div>
+    </div>
     <div id="join-request-modal" class="modal-overlay">
         <div class="modal-card">
             <h3 style="margin:0 0 8px;">Household join request</h3>
@@ -4914,7 +4931,7 @@ async function fpApproveJoinRequest(uid,approve){
 }
 window.fpApproveJoinRequest=fpApproveJoinRequest;
 
-const FP_VERSION='2.51',FP_BUILD='2026-12-03.3';
+const FP_VERSION='2.52',FP_BUILD='2026-12-04.1';
 // ================= Problem log =================
 // Keeps the last 50 problems on this phone. Adults also send a short note (error text and screen name only,
 // never lists, names of entries or email addresses) so the household owner can see what is going wrong.
@@ -5106,7 +5123,8 @@ if('serviceWorker' in navigator && (location.protocol==='https:'||location.hostn
     'edit-item-modal':()=>closeEditToolItem(),
     'quick-add-modal':()=>toggleQuickAddModal(),
     'join-request-modal':()=>fpCloseJoinRequestModal(),
-    'notif-modal':()=>fpNotifModalClose(false)
+    'notif-modal':()=>fpNotifModalClose(false),
+    'reminder-modal':()=>fpReminderClose('dismiss')
   };
   const stack=[];
   const FOCUSABLE='a[href],button:not([disabled]),input:not([disabled]):not([type=hidden]),select:not([disabled]),textarea:not([disabled]),[tabindex]:not([tabindex="-1"])';
@@ -5397,7 +5415,83 @@ async function fpDisableNotifications() {
     fpRenderNotifications();
 }
 
+/* ---------------------------------------------------------------------------
+   In-app reminder pop-up (same look as the household join-request pop-up).
+   Shown when the reminder is due and the app is open, or the next time it is opened that day.
+   The phone notification still arrives if the app is closed.
+--------------------------------------------------------------------------- */
+let fpReminderCfg = undefined;   // undefined = not loaded yet, null = no reminder saved
+let fpReminderLoading = false;
+let fpReminderPreview = false;
+function fpReminderKey(kind) { return 'fp_reminder_' + kind + '_' + (firebaseUser ? firebaseUser.uid : 'x'); }
+async function fpLoadReminderCfg() {
+    if (fpReminderLoading || fpReminderCfg !== undefined || !firebaseUser || !firebaseDb) return;
+    fpReminderLoading = true;
+    try {
+        const snap = await fpNotifRef().get();
+        const r = snap.exists && snap.data().reminders;
+        fpReminderCfg = (r && r.mealPlan) || null;
+    } catch (e) { fpReminderCfg = undefined; }
+    finally { fpReminderLoading = false; }
+}
+function fpReminderDue() {
+    const m = fpReminderCfg;
+    if (!m || !m.on) return false;
+    const now = new Date();
+    if (now.getDay() !== Number(m.day)) return false;
+    const [h, mi] = String(m.time || '17:00').split(':').map(Number);
+    if (now.getHours() * 60 + now.getMinutes() < h * 60 + mi) return false;
+    try {
+        if (localStorage.getItem(fpReminderKey('done')) === fpIsoToday()) return false;
+        if (Date.now() < Number(localStorage.getItem(fpReminderKey('snooze')) || 0)) return false;
+    } catch (e) {}
+    return true;
+}
+async function fpCheckInAppReminders() {
+    try {
+        if (document.visibilityState !== 'visible' || !firebaseUser) return;
+        if (document.querySelector('.modal-overlay.active, .fp-dialog-backdrop')) return;
+        await fpLoadReminderCfg();
+        if (fpReminderDue()) fpShowReminderModal(false);
+    } catch (e) { /* never interrupt the app for a reminder */ }
+}
+function fpClearReminderNotifications() {
+    try {
+        if (!('serviceWorker' in navigator)) return;
+        navigator.serviceWorker.ready.then(reg => reg.getNotifications().then(list => list.forEach(n => { if (n.tag !== 'fp-test') n.close(); }))).catch(() => {});
+    } catch (e) {}
+}
+function fpShowReminderModal(preview) {
+    fpReminderPreview = !!preview;
+    const empty = (typeof mealsData !== 'undefined' ? mealsData : []).filter(m => !String(m.meal || '').trim()).length;
+    const detail = document.getElementById('reminder-modal-detail');
+    if (detail) detail.textContent = empty === 0 ? "Every day has a meal. Take a quick look?" : (empty === 1 ? '1 day still needs a meal.' : empty + ' days still need a meal.');
+    const title = document.getElementById('reminder-modal-title');
+    if (title) title.textContent = preview ? 'Reminder (preview)' : 'Reminder';
+    document.getElementById('reminder-modal').classList.add('active');
+    fpClearReminderNotifications();
+}
+function fpReminderClose(action) {
+    const m = document.getElementById('reminder-modal');
+    if (m) m.classList.remove('active');
+    if (!fpReminderPreview) {
+        try {
+            if (action === 'later') localStorage.setItem(fpReminderKey('snooze'), String(Date.now() + 60 * 60 * 1000));
+            else localStorage.setItem(fpReminderKey('done'), fpIsoToday());
+        } catch (e) {}
+    }
+    fpClearReminderNotifications();
+    if (action === 'plan') {
+        showView('shopping', document.getElementById('nav-btn-shopping'));
+        setShoppingView('meals');
+    }
+}
+setInterval(fpCheckInAppReminders, 30000);
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') setTimeout(fpCheckInAppReminders, 800); });
+setTimeout(fpCheckInAppReminders, 5000);
+
 async function fpSendLocalTest() {
+    fpShowReminderModal(true);
     try {
         const registration = await navigator.serviceWorker.ready;
         await registration.showNotification('FamilyPlan', { body: 'Test notification. This phone is ready for reminders.', icon: 'icon-192.png', tag: 'fp-test' });
@@ -5416,6 +5510,7 @@ async function fpSaveNotifSettings() {
             tz: Intl.DateTimeFormat().resolvedOptions().timeZone || 'Europe/London',
             updatedAt: firebase.firestore.FieldValue.serverTimestamp()
         }, { merge: true });
+        fpReminderCfg = { on: !!el.mealOn.checked, day: Number(el.mealDay.value), time: el.mealTime.value || '17:00' };
         if (el.saved) { el.saved.textContent = 'Saved ✓'; setTimeout(() => { if (el.saved.textContent === 'Saved ✓') el.saved.textContent = ''; }, 2000); }
     } catch (e) {
         fpLogProblem('notifications save', e);
