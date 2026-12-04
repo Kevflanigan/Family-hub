@@ -2382,6 +2382,23 @@ html[data-theme="dark"] .card-calendar-header .cal-nav-btn::before { background:
         </div>
     </div>
     <!-- Pending household join requests popup -->
+    <div id="notif-modal" class="modal-overlay" onclick="if(event.target === this) fpNotifModalClose(false)">
+        <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="notif-modal-title">
+            <h3 id="notif-modal-title" style="margin:0 0 8px;">Turn on notifications</h3>
+            <p class="tool-note" id="notif-modal-lead">Get reminders on this phone, even when FamilyPlan is closed.</p>
+            <div class="household-management-list">
+                <div class="household-request-card">
+                    <strong id="notif-modal-card-title">Plan the week's meals</strong>
+                    <small id="notif-modal-card-1">A reminder on the day and time you choose.</small>
+                    <small id="notif-modal-card-2">Next, your phone will ask for permission. Tap Allow.</small>
+                    <div class="household-request-actions">
+                        <button class="tool-btn" type="button" id="notif-modal-ok" onclick="fpNotifModalClose(true)">Turn on</button>
+                        <button class="tool-btn secondary" type="button" id="notif-modal-cancel" onclick="fpNotifModalClose(false)">Not now</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
     <div id="join-request-modal" class="modal-overlay">
         <div class="modal-card">
             <h3 style="margin:0 0 8px;">Household join request</h3>
@@ -4897,7 +4914,7 @@ async function fpApproveJoinRequest(uid,approve){
 }
 window.fpApproveJoinRequest=fpApproveJoinRequest;
 
-const FP_VERSION='2.50',FP_BUILD='2026-12-03.2';
+const FP_VERSION='2.51',FP_BUILD='2026-12-03.3';
 // ================= Problem log =================
 // Keeps the last 50 problems on this phone. Adults also send a short note (error text and screen name only,
 // never lists, names of entries or email addresses) so the household owner can see what is going wrong.
@@ -5088,7 +5105,8 @@ if('serviceWorker' in navigator && (location.protocol==='https:'||location.hostn
     'edit-address-modal':()=>closeEditAddress(),
     'edit-item-modal':()=>closeEditToolItem(),
     'quick-add-modal':()=>toggleQuickAddModal(),
-    'join-request-modal':()=>fpCloseJoinRequestModal()
+    'join-request-modal':()=>fpCloseJoinRequestModal(),
+    'notif-modal':()=>fpNotifModalClose(false)
   };
   const stack=[];
   const FOCUSABLE='a[href],button:not([disabled]),input:not([disabled]):not([type=hidden]),select:not([disabled]),textarea:not([disabled]),[tabindex]:not([tabindex="-1"])';
@@ -5247,7 +5265,12 @@ function fpRenderNotifications() {
         return;
     }
     if (!FP_VAPID_PUBLIC_KEY) { el.status.textContent = "Notifications aren't switched on for this app yet. The site owner needs to add the public web push key."; return; }
-    if (Notification.permission === 'denied') { el.status.textContent = "Blocked for this site. Allow notifications in your phone's site settings, then come back."; return; }
+    if (Notification.permission === 'denied') {
+        el.status.textContent = "Blocked for this site. Allow notifications in your phone's site settings, then come back.";
+        if (el.enable) { el.enable.textContent = 'How to allow notifications'; show(el.enable, true); }
+        return;
+    }
+    if (el.enable) el.enable.textContent = 'Enable on this phone';
 
     const hasToken = !!localStorage.getItem(FP_PUSH_TOKEN_KEY) && Notification.permission === 'granted';
     if (hasToken) {
@@ -5276,10 +5299,34 @@ async function fpLoadNotifSettings(force) {
     } catch (e) { fpNotifLoadedFor = null; fpLogProblem('notifications load', e); }
 }
 
+let fpNotifModalResolve = null;
+function fpNotifModalOpen(mode) {
+    return new Promise(resolve => {
+        if (fpNotifModalResolve) fpNotifModalResolve(false);
+        fpNotifModalResolve = resolve;
+        const ask = mode === 'ask';
+        const set = (id, text) => { const n = document.getElementById(id); if (n) n.textContent = text; };
+        set('notif-modal-title', ask ? 'Turn on notifications' : 'Notifications are blocked');
+        set('notif-modal-lead', ask ? 'Get reminders on this phone, even when FamilyPlan is closed.' : 'This phone is blocking notifications for FamilyPlan.');
+        set('notif-modal-card-title', ask ? "Plan the week's meals" : 'How to allow them');
+        set('notif-modal-card-1', ask ? 'A reminder on the day and time you choose.' : "Open your phone's settings for this site or app, find Notifications, and set it to Allow.");
+        set('notif-modal-card-2', ask ? 'Next, your phone will ask for permission. Tap Allow.' : 'Then come back here and turn them on.');
+        const ok = document.getElementById('notif-modal-ok'); if (ok) ok.style.display = ask ? '' : 'none';
+        set('notif-modal-cancel', ask ? 'Not now' : 'Close');
+        document.getElementById('notif-modal').classList.add('active');
+    });
+}
+function fpNotifModalClose(result) {
+    const m = document.getElementById('notif-modal'); if (m) m.classList.remove('active');
+    const r = fpNotifModalResolve; fpNotifModalResolve = null;
+    if (r) r(!!result);
+}
 async function fpEnableNotifications() {
     const el = fpNotifEls();
     try {
         if (!fpPushSupported() || !FP_VAPID_PUBLIC_KEY) { fpRenderNotifications(); return; }
+        if (Notification.permission === 'denied') { await fpNotifModalOpen('blocked'); return; }
+        if (Notification.permission === 'default' && !(await fpNotifModalOpen('ask'))) return;
         if (el.enable) el.enable.disabled = true;
         const permission = await Notification.requestPermission();
         if (permission !== 'granted') { showToast('Notifications were not allowed'); return; }
