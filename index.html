@@ -3877,7 +3877,7 @@ function fpRefreshCategoryAccess(){
     if(!canRead && fpSharedUnsubs[category]){fpSharedUnsubs[category]();delete fpSharedUnsubs[category];fpSharedReady[category]=true;fpSharedDirty[category]=new Map();fpSetCategoryItems(category,[]);fpSharedBaseline[category]=new Map();fpPersistLocalOnly();}
     else if(canRead && !fpSharedUnsubs[category]){
       const ref=firebaseDb.collection('households').doc(fpHouseholdId).collection('sharedData').doc(category).collection('items');
-      let initial=true;fpSharedUnsubs[category]=ref.onSnapshot(snapshot=>{const wasInitial=initial;initial=false;fpApplySnapshot(category,snapshot,wasInitial);},error=>{console.error(error);fpSharedReady[category]=true;showToast(`Could not load shared ${category}`);});
+      let initial=true;fpSharedUnsubs[category]=ref.onSnapshot(snapshot=>{const wasInitial=initial;initial=false;fpApplySnapshot(category,snapshot,wasInitial);},error=>{console.error('Could not load shared '+category+':',error);fpSharedReady[category]=true;showToast(`Could not load shared ${category}`);});
     }
   });
 }
@@ -3936,6 +3936,7 @@ function fpAttachSharedListeners(){
       fpRenderMembers(s);
     }
   },error=>{
+    if(error&&error.code==='permission-denied'&&String((fpMemberData||{}).role||'').toLowerCase()==='child')return; // children are only allowed their own record
     console.error('Could not load household members:',error);
   });
 
@@ -4931,22 +4932,29 @@ async function fpApproveJoinRequest(uid,approve){
 }
 window.fpApproveJoinRequest=fpApproveJoinRequest;
 
-const FP_VERSION='2.52',FP_BUILD='2026-12-04.1';
+const FP_VERSION='2.53',FP_BUILD='2026-12-04.2';
 // ================= Problem log =================
 // Keeps the last 50 problems on this phone. Adults also send a short note (error text and screen name only,
 // never lists, names of entries or email addresses) so the household owner can see what is going wrong.
 const FP_LOG_KEY='fam_error_log', FP_LOG_MAX=50;
 let fpLogSessionCount=0;
 function fpScrub(t){return String(t==null?'':t).replace(/[\w.+-]+@[\w-]+\.[\w.-]+/g,'[email]').replace(/\s+/g,' ').slice(0,300);}
+// Messages that are normal on a phone (the connection dropping for a moment) and fix themselves: never logged or reported.
+const FP_NOISE=[/WebChannelConnection RPC .{0,60}stream .{0,60}transport errored/i,/Could not reach Cloud Firestore backend/i,/client is offline/i,/auth\/network-request-failed/i];
+function fpIsNoise(t){const m=String(t==null?'':t);return FP_NOISE.some(r=>r.test(m));}
 function fpReadLog(){try{return JSON.parse(localStorage.getItem(FP_LOG_KEY)||'[]');}catch(e){return [];}}
+function fpPurgeNoiseLog(){try{const all=fpReadLog(),keep=all.filter(e=>!fpIsNoise(e.message));if(keep.length!==all.length)localStorage.setItem(FP_LOG_KEY,JSON.stringify(keep));}catch(e){}}
+fpPurgeNoiseLog();
 function fpLogProblem(context,err){
   try{
     const message=fpScrub(err&&err.message?err.message:(typeof err==='string'?err:''));
-    if(!message||/ResizeObserver|^Script error/i.test(message))return;
+    if(!message||/ResizeObserver|^Script error/i.test(message)||fpIsNoise(message))return;
     const entry={at:Date.now(),context:fpScrub(context).slice(0,60),message,code:fpScrub(err&&err.code||'').slice(0,60),view:fpScrub((document.querySelector('.view.active')||{}).id||'').slice(0,60),version:(FP_VERSION+' '+FP_BUILD).slice(0,60)};
-    const list=fpReadLog(),last=list[list.length-1];
-    const repeat=last&&last.message===entry.message&&last.context===entry.context&&entry.at-last.at<60000;
-    if(repeat){last.count=(last.count||1)+1;last.at=entry.at;}else list.push(entry);
+    const list=fpReadLog().filter(e=>!fpIsNoise(e.message));
+    let idx=-1;
+    for(let i=list.length-1;i>=0;i--){if(entry.at-list[i].at>6*3600*1000)break;if(list[i].message===entry.message&&list[i].context===entry.context){idx=i;break;}}
+    const repeat=idx>=0; // the same problem again within 6 hours is counted, not listed again or re-sent
+    if(repeat){list[idx].count=(list[idx].count||1)+1;list[idx].at=entry.at;}else list.push(entry);
     localStorage.setItem(FP_LOG_KEY,JSON.stringify(list.slice(-FP_LOG_MAX)));
     if(!repeat)fpShareProblem(entry); // a repeat within a minute is counted locally but not re-sent
   }catch(e){}
@@ -4961,18 +4969,18 @@ function fpShareProblem(entry){
 }
 window.addEventListener('error',e=>fpLogProblem('error',e.error||e.message));
 window.addEventListener('unhandledrejection',e=>fpLogProblem('promise',e.reason));
-['error','warn'].forEach(level=>{const orig=console[level].bind(console);console[level]=function(...args){orig(...args);try{const first=args.find(a=>a instanceof Error)||args.map(a=>typeof a==='string'?a:(a&&a.message)||'').filter(Boolean).join(' ');fpLogProblem('console.'+level,first);}catch(e){}};});
+['error','warn'].forEach(level=>{const orig=console[level].bind(console);console[level]=function(...args){orig(...args);try{const err=args.find(a=>a instanceof Error),label=args.filter(a=>typeof a==='string').join(' ').trim();const first=err?(label?{message:label+' '+err.message,code:err.code}:err):args.map(a=>typeof a==='string'?a:(a&&a.message)||'').filter(Boolean).join(' ');fpLogProblem('console.'+level,first);}catch(e){}};});
 function fpFmtWhen(ms){return new Date(ms).toLocaleString('en-GB',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'});}
 function fpProblemReport(entries){
   return ['FamilyPlan problem report','Version: '+FP_VERSION+' build '+FP_BUILD,'Phone: '+navigator.userAgent.slice(0,120),''].concat(entries.map(e=>`${fpFmtWhen(e.at)} · ${e.view||'?'} · ${e.context}${e.code?' · '+e.code:''}${e.count>1?' (x'+e.count+')':''}: ${e.message}`)).join('\n');
 }
 async function fpRenderProblemLog(){
   const box=document.getElementById('problem-log-box');if(!box)return;
-  const mine=fpReadLog().slice().reverse();box.textContent='';
+  fpPurgeNoiseLog();const mine=fpReadLog().slice().reverse();box.textContent='';
   const mk=(tag,cls,text)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(text!=null)e.textContent=text;return e;};
   const btn=(label,fn,cls)=>{const b=mk('button',cls||'tool-btn secondary',label);b.type='button';b.onclick=fn;return b;};
   box.append(mk('p','tool-note',mine.length?`This phone has recorded ${mine.length} problem${mine.length>1?'s':''}. Newest first:`:'No problems recorded on this phone.'));
-  mine.slice(0,6).forEach(e=>{const r=mk('div','problem-row');r.append(mk('strong',null,fpFmtWhen(e.at)+(e.view?' · '+e.view:'')),mk('small',null,e.message));box.append(r);});
+  mine.slice(0,6).forEach(e=>{const r=mk('div','problem-row');r.append(mk('strong',null,fpFmtWhen(e.at)+(e.view?' · '+e.view:'')),mk('small',null,e.message+(e.count>1?' (×'+e.count+')':'')));box.append(r);});
   if(mine.length){const row=mk('div','account-actions');
     row.append(btn('Copy report',()=>navigator.clipboard.writeText(fpProblemReport(mine)).then(()=>showToast('Report copied. Paste it into a message.')).catch(()=>showToast('Could not copy'))),
       btn('Clear log',()=>{localStorage.removeItem(FP_LOG_KEY);showToast('Log cleared');fpRenderProblemLog();}));box.append(row);}
@@ -4980,8 +4988,9 @@ async function fpRenderProblemLog(){
     box.append(mk('h4',null,'Reported by your household'));
     try{
       const snap=await firebaseDb.collection('households').doc(fpHouseholdId).collection('errorLogs').orderBy('at','desc').limit(30).get();
-      if(snap.empty)box.append(mk('p','tool-note','Nothing reported. Good news.'));
-      snap.docs.forEach(d=>{const x=d.data(),when=x.at&&x.at.toMillis?fpFmtWhen(x.at.toMillis()):'';const r=mk('div','problem-row');r.append(mk('strong',null,`${x.name||'Someone'} · ${when} · ${x.view||'?'}`),mk('small',null,`${x.context}${x.code?' · '+x.code:''}: ${x.message} (${x.version||''})`));box.append(r);});
+      const shown=snap.docs.filter(d=>!fpIsNoise((d.data()||{}).message));
+      if(!shown.length)box.append(mk('p','tool-note','Nothing reported. Good news.'));
+      shown.forEach(d=>{const x=d.data(),when=x.at&&x.at.toMillis?fpFmtWhen(x.at.toMillis()):'';const r=mk('div','problem-row');r.append(mk('strong',null,`${x.name||'Someone'} · ${when} · ${x.view||'?'}`),mk('small',null,`${x.context}${x.code?' · '+x.code:''}: ${x.message} (${x.version||''})`));box.append(r);});
       if(!snap.empty)box.append(btn('Clear household reports',async()=>{if(!(await fpDialog.confirm('Delete all reports? This cannot be undone.',{title:'Clear reports',okLabel:'Delete',danger:true})))return;const b=firebaseDb.batch();snap.docs.forEach(d=>b.delete(d.ref));await b.commit();fpRenderProblemLog();}));
     }catch(e){box.append(mk('p','tool-note','Could not load household reports right now.'));}
   }
