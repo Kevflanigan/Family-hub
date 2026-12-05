@@ -2825,6 +2825,10 @@ html[data-theme="dark"] .card-calendar-header .cal-nav-btn::before { background:
         </div>
         <div id="addressbook-places-panel" style="display:none;">
             <section class="places-scoped-card">
+                <div class="places-scoped-title">🗺️ Interactive Map</div>
+                <div id="places-map"></div>
+            </section>
+            <section class="places-scoped-card">
                 <div class="places-scoped-title">📍 Places to Visit</div>
                 <div class="compact-scoped-add-group">
                     <input type="text" id="places-name-input" class="places-scoped-input" style="flex:2;" placeholder="Place name...">
@@ -2832,10 +2836,6 @@ html[data-theme="dark"] .card-calendar-header .cal-nav-btn::before { background:
                     <button class="places-scoped-add-btn" onclick="addPlacesItem()">+ Add</button>
                 </div>
                 <div id="places-dynamic-list-container" style="display:flex; flex-direction:column;"></div>
-            </section>
-            <section class="places-scoped-card">
-                <div class="places-scoped-title">🗺️ Interactive Map</div>
-                <div id="places-map"></div>
             </section>
         </div>
     </div>
@@ -4932,7 +4932,7 @@ async function fpApproveJoinRequest(uid,approve){
 }
 window.fpApproveJoinRequest=fpApproveJoinRequest;
 
-const FP_VERSION='2.53',FP_BUILD='2026-12-04.2';
+const FP_VERSION='2.54',FP_BUILD='2026-12-04.3';
 // ================= Problem log =================
 // Keeps the last 50 problems on this phone. Adults also send a short note (error text and screen name only,
 // never lists, names of entries or email addresses) so the household owner can see what is going wrong.
