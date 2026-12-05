@@ -3687,16 +3687,21 @@ function fpSyncLeaveBox(){
 }
 window.fpLeaveHousehold=fpLeaveHousehold;
 function fpIsOwnerOrParent(){ return !!fpMemberData && ['owner','parent'].includes(String(fpMemberData.role||'').toLowerCase()); }
+// Parcels were added after some people joined, so they have no saved Parcels permission: use their Family shopping one.
+function fpPermissionFor(category){
+  const p = (fpMemberData && fpMemberData.permissions) || {};
+  return p[category] !== undefined ? p[category] : (category === 'parcels' ? p.familyshop : undefined);
+}
 function fpCanReadCategory(category){
   if (!fpHouseholdId || !fpMemberData) return false;
   if (fpIsOwnerOrParent()) return true;
-  const permission = fpMemberData.permissions && fpMemberData.permissions[category];
+  const permission = fpPermissionFor(category);
   return permission === 'View only' || permission === 'Contribute';
 }
 function fpCanWriteCategory(category){
   if (!fpHouseholdId || !fpMemberData) return false;
   if (fpIsOwnerOrParent()) return true;
-  return !!fpMemberData.permissions && fpMemberData.permissions[category] === 'Contribute';
+  return fpPermissionFor(category) === 'Contribute';
 }
 function fpEnsureItemId(category,item,index){
   if (category === 'meals') item.id = item.id || String(item.day || index).toLowerCase();
@@ -4932,7 +4937,7 @@ async function fpApproveJoinRequest(uid,approve){
 }
 window.fpApproveJoinRequest=fpApproveJoinRequest;
 
-const FP_VERSION='2.54',FP_BUILD='2026-12-04.3';
+const FP_VERSION='2.55',FP_BUILD='2026-12-04.4';
 // ================= Problem log =================
 // Keeps the last 50 problems on this phone. Adults also send a short note (error text and screen name only,
 // never lists, names of entries or email addresses) so the household owner can see what is going wrong.
@@ -5211,7 +5216,18 @@ if('serviceWorker' in navigator && (location.protocol==='https:'||location.hostn
   apply();
   window.addEventListener('load',apply);
 })();
-['auth-version-label','app-version-label'].forEach(id=>{const e=document.getElementById(id);if(e)e.textContent=`Version ${FP_VERSION} · build ${FP_BUILD}`;});
+function fpUpdatedLabel(){
+  const m=/^(\d{4})-(\d{2})-(\d{2})/.exec(FP_BUILD);if(!m)return '';
+  const built=new Date(+m[1],+m[2]-1,+m[3]),now=new Date(),today=new Date(now.getFullYear(),now.getMonth(),now.getDate());
+  const days=Math.round((today-built)/86400000);
+  if(days<=0)return 'updated today';
+  if(days===1)return 'updated yesterday';
+  if(days<7)return `updated ${days} days ago`;
+  return 'updated on '+built.toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'});
+}
+function fpShowVersionLabels(){['auth-version-label','app-version-label'].forEach(id=>{const e=document.getElementById(id);if(e)e.textContent=`Version ${FP_VERSION} · build ${FP_BUILD} · ${fpUpdatedLabel()}`;});}
+fpShowVersionLabels();
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')fpShowVersionLabels();});
 function fpSetTodoTab(tab){
   if(tab==='ideas'){setFamilyHubView('ideas');}
   else{setFamilyHubView('tasks');setTodoScope(tab==='todo'?'family':tab);}
