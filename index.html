@@ -2129,6 +2129,8 @@ input[type="checkbox"].fp-pop { animation:fp-pop .35s ease-out; }
 .shopping-item.swipe-done, .todo-divider-item.swipe-done { box-shadow:inset 6px 0 0 #26825a; }
 .shopping-item.swipe-del, .todo-divider-item.swipe-del { box-shadow:inset -6px 0 0 #b3261e; }
 @media (prefers-reduced-motion: reduce) { input[type="checkbox"].fp-pop { animation:none; } .shopping-item, .todo-divider-item { transition:none !important; } }
+
+.clear-done-btn { width:100%; margin-top:8px; min-height:44px; }
 </style>
 </head>
 <body>
@@ -5001,7 +5003,7 @@ async function fpApproveJoinRequest(uid,approve){
 }
 window.fpApproveJoinRequest=fpApproveJoinRequest;
 
-const FP_VERSION='2.57',FP_BUILD='2026-12-05.2';
+const FP_VERSION='2.58',FP_BUILD='2026-12-07.1';
 // ================= Problem log =================
 // Keeps the last 50 problems on this phone. Adults also send a short note (error text and screen name only,
 // never lists, names of entries or email addresses) so the household owner can see what is going wrong.
@@ -8010,6 +8012,23 @@ async function choreGroupMenu(idx) {
     }
 }
 
+// Clear every ticked job in one group, with Undo
+function clearDoneChores(kIdx) {
+    const g = choresData[kIdx];
+    if (!g) return;
+    const removed = [];
+    g.chores.forEach((c, i) => { if (typeof c === 'object' && c.done) removed.push([i, c]); });
+    if (!removed.length) return;
+    g.chores = g.chores.filter(c => !(typeof c === 'object' && c.done));
+    saveData(); renderChores();
+    showUndoToast(`${removed.length} done job${removed.length === 1 ? '' : 's'} cleared`, () => {
+        const grp = choresData[kIdx];
+        if (!grp) return;
+        removed.forEach(([i, c]) => grp.chores.splice(Math.min(i, grp.chores.length), 0, c));   // oldest position first, so the order comes back exactly
+        saveData(); renderChores();
+    });
+}
+
 function renderChores() {
     fpInitHoldEdit();
     const container = document.getElementById('chores-list-container');
@@ -8021,7 +8040,8 @@ function renderChores() {
         const isOpen = open.has(id);
         const colour = CHORE_COLOURS[k.color] || CHORE_COLOURS[CHORE_COLOUR_ORDER[kIdx % CHORE_COLOUR_ORDER.length]];
         const openCount = k.chores.filter(c => !(typeof c === 'object' && c.done)).length;
-        const summary = k.chores.length === 0 ? 'No jobs yet' : (openCount === 0 ? 'All done' : `${openCount} open`);
+        const doneCount = k.chores.length - openCount;
+        const summary = k.chores.length === 0 ? 'No jobs yet' : (openCount === 0 ? 'All done' : (doneCount > 0 ? `${openCount} open · ${doneCount} done` : `${openCount} open`));
         const body = !isOpen ? '' : `
             <div class="compact-scoped-add-group" style="margin:8px 0 6px;">
                 <input type="text" id="chore-input-${kIdx}" class="compact-scoped-input" placeholder="Add job..." enterkeyhint="done" onkeydown="if(event.key==='Enter') addKidChore(${kIdx})">
@@ -8039,7 +8059,8 @@ function renderChores() {
                             <button class="action-btn delete-btn" onclick="deleteKidChore(${kIdx}, ${cIdx})" aria-label="Delete job">✕</button>
                         </div>`;
                 }).join('')}
-            </div>`;
+            </div>
+            ${doneCount > 0 ? `<button type="button" class="tool-btn secondary clear-done-btn" onclick="clearDoneChores(${kIdx})">Clear ${doneCount} done</button>` : ''}`;
         return `
         <div class="kid-chore-card chore-group" style="--grp:${colour};">
             <div class="chore-group-head">
