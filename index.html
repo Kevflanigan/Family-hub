@@ -2054,6 +2054,11 @@ html[data-theme="dark"] .fp-dialog-actions .fp-delete-left { color:#f08a80; }
 .fp-dialog { max-height:92vh; overflow-y:auto; }
 .fp-dialog .fp-field textarea { width:100%; box-sizing:border-box; min-height:180px; padding:10px 12px; font:inherit; font-size:1rem; font-weight:400; line-height:1.4; color:var(--text); background:var(--card); border:1px solid var(--border); border-radius:12px; resize:vertical; }
 .fp-dialog-actions { flex-wrap:wrap; }
+
+/* Hold and drag to reorder To-Do tasks */
+[data-drag]:not(:focus-within) { -webkit-user-select:none; user-select:none; -webkit-touch-callout:none; }
+.fp-drag-sibling { transition:transform .16s ease; }
+.fp-dragging { position:relative; z-index:20; transition:none; background:var(--card); border-radius:12px; box-shadow:0 10px 28px rgba(0,0,0,.30); }
 </style>
 </head>
 <body>
@@ -2122,7 +2127,7 @@ html[data-theme="dark"] .fp-dialog-actions .fp-delete-left { color:#f08a80; }
           </form>
           <div class="auth-message" id="auth-message" role="status" aria-live="polite"></div>
           <button class="auth-secondary" type="button" onclick="window.fpShowChildGate()">Child joining a family?</button>
-          <p class="auth-small" id="auth-version-label">Version 2.49 · build 2026-12-02.1</p>
+          <p class="auth-small" id="auth-version-label">Version 2.50 · build 2026-12-02.2</p>
           <p class="auth-small">Each adult or family member has their own account. Signing in with Google skips the email check. If you use an email and password instead, verify your email first. Then create a household or join one with an invitation code.</p>
         </div>
 
@@ -2793,7 +2798,7 @@ html[data-theme="dark"] .fp-dialog-actions .fp-delete-left { color:#f08a80; }
     <!-- Account page -->
     <div id="view-account" class="view">
         <section class="card acct-head">
-            <div class="acct-head-text"><div class="card-title">⚙️ Account</div><p class="tool-note" id="app-version-label">Version 2.49 · build 2026-12-02.1</p></div>
+            <div class="acct-head-text"><div class="card-title">⚙️ Account</div><p class="tool-note" id="app-version-label">Version 2.50 · build 2026-12-02.2</p></div>
             <button type="button" class="tool-btn secondary acct-signout" onclick="fpSignOut()">Sign out</button>
         </section>
 <div class="calendar-main-tabs" role="tablist" aria-label="Account sections" id="account-tabs">
@@ -4881,7 +4886,7 @@ async function fpApproveJoinRequest(uid,approve){
 }
 window.fpApproveJoinRequest=fpApproveJoinRequest;
 
-const FP_VERSION='2.49',FP_BUILD='2026-12-02.1';
+const FP_VERSION='2.50',FP_BUILD='2026-12-02.2';
 // ================= Problem log =================
 // Keeps the last 50 problems on this phone. Adults also send a short note (error text and screen name only,
 // never lists, names of entries or email addresses) so the household owner can see what is going wrong.
@@ -6705,8 +6710,178 @@ function fpHoldEdit(el) {
     else if (kind === 'job') editJobHold(Number(parts[1]), Number(parts[2]));
 }
 
+
+// ---------------------------------------------------------------------------
+// HOLD AND DRAG TO REORDER (To-Do lists). Hold a task for half a second, then drag it up or down.
+// ---------------------------------------------------------------------------
+function fpDragTargetPos(centres, from, dragCentre) {
+    let pos = 0;
+    centres.forEach((c, i) => { if (i !== from && c < dragCentre) pos++; });
+    return pos;
+}
+
+// Where each row should sit once the dragged row is dropped at "to". Returns a translateY for every row.
+function fpDragOffsets(tops, heights, from, to) {
+    const n = tops.length;
+    const total = tops[n - 1] + heights[n - 1] - tops[0];
+    const gap = n > 1 ? Math.max(0, (total - heights.reduce((a, b) => a + b, 0)) / (n - 1)) : 0;
+    const order = tops.map((_, i) => i);
+    order.splice(from, 1);
+    order.splice(to, 0, from);
+    const newTop = new Array(n);
+    let y = tops[0];
+    order.forEach(i => { newTop[i] = y; y += heights[i] + gap; });
+    return newTop.map((t, i) => t - tops[i]);
+}
+
+// Puts the reordered objects back into the slots the dragged rows occupied, leaving every other item where it is.
+function fpPlaceInSlots(list, slotIndexes, objectsInNewOrder) {
+    const slots = slotIndexes.slice().sort((a, b) => a - b);
+    const copy = list.slice();
+    objectsInNewOrder.forEach((obj, i) => { copy[slots[i]] = obj; });
+    return copy;
+}
+
+function fpScrollParent(el) {
+    for (let p = el.parentElement; p; p = p.parentElement) {
+        const oy = getComputedStyle(p).overflowY;
+        if ((oy === 'auto' || oy === 'scroll') && p.scrollHeight > p.clientHeight) return p;
+    }
+    return document.scrollingElement || document.documentElement;
+}
+
+function fpAttachDragReorder(container, rowSelector, onReorder) {
+    if (!container || container.dataset.dragReorder) return;
+    container.dataset.dragReorder = '1';
+    let timer = null, startX = 0, startY = 0, pressedRow = null, pointerId = null, drag = null, suppressClick = false;
+    const cancelTimer = () => { if (timer) clearTimeout(timer); timer = null; };
+
+    function layout() {
+        const d = drag;
+        const scrolled = d.scroller.scrollTop - d.scroll0;
+        const dy = (d.pointerY - d.startY) + scrolled;
+        const origCentre = d.rects[d.from].top + d.scroll0 + d.rects[d.from].height / 2;
+        const centres = d.rects.map(r => r.top + d.scroll0 + r.height / 2);
+        d.to = fpDragTargetPos(centres, d.from, origCentre + dy);
+        const offsets = fpDragOffsets(d.rects.map(r => r.top), d.rects.map(r => r.height), d.from, d.to);
+        d.rows.forEach((row, i) => {
+            row.style.transform = i === d.from ? `translateY(${dy}px) scale(1.02)` : `translateY(${offsets[i]}px)`;
+        });
+    }
+
+    function autoScroll() {
+        if (!drag) return;
+        const y = drag.pointerY, h = window.innerHeight;
+        let speed = 0;
+        if (y < 140) speed = -Math.ceil((140 - y) / 10);
+        else if (y > h - 150) speed = Math.ceil((y - (h - 150)) / 10);
+        if (speed) { drag.scroller.scrollTop += speed; layout(); }
+        drag.raf = requestAnimationFrame(autoScroll);
+    }
+
+    function begin(y) {
+        const rows = Array.from(container.querySelectorAll(rowSelector));
+        const from = rows.indexOf(pressedRow);
+        if (from < 0 || rows.length < 2) return;
+        const scroller = fpScrollParent(container);
+        drag = { rows, from, to: from, rects: rows.map(r => r.getBoundingClientRect()), startY: y, pointerY: y, scroller, scroll0: scroller.scrollTop, raf: null };
+        rows.forEach((r, i) => r.classList.add(i === from ? 'fp-dragging' : 'fp-drag-sibling'));
+        try { container.setPointerCapture(pointerId); } catch (e) { /* not essential */ }
+        if (navigator.vibrate) navigator.vibrate(20);
+        drag.raf = requestAnimationFrame(autoScroll);
+    }
+
+    function finish(cancelled) {
+        const d = drag;
+        drag = null;
+        cancelAnimationFrame(d.raf);
+        suppressClick = true;
+        setTimeout(() => { suppressClick = false; }, 800);
+        try { container.releasePointerCapture(pointerId); } catch (e) { /* ignore */ }
+        d.rows.forEach(r => { r.style.transform = ''; r.classList.remove('fp-dragging', 'fp-drag-sibling'); });
+        if (cancelled || d.to === d.from) return;
+        const keys = d.rows.map(r => r.getAttribute('data-drag'));
+        const [moved] = keys.splice(d.from, 1);
+        keys.splice(d.to, 0, moved);
+        onReorder(keys);
+    }
+
+    container.addEventListener('pointerdown', e => {
+        if (drag) return;
+        const row = e.target.closest(rowSelector);
+        if (!row || e.target.closest('input,button,a,select')) return;
+        pressedRow = row; pointerId = e.pointerId; startX = e.clientX; startY = e.clientY;
+        suppressClick = false;
+        cancelTimer();
+        timer = setTimeout(() => { timer = null; begin(startY); }, 500);
+    });
+    container.addEventListener('pointermove', e => {
+        if (drag) { if (e.pointerId === pointerId) { drag.pointerY = e.clientY; layout(); } return; }
+        if (timer && Math.hypot(e.clientX - startX, e.clientY - startY) > 10) cancelTimer();
+    });
+    container.addEventListener('pointerup', () => { cancelTimer(); if (drag) finish(false); });
+    container.addEventListener('pointercancel', () => { cancelTimer(); if (drag) finish(true); });
+    container.addEventListener('pointerleave', cancelTimer);
+    container.addEventListener('touchmove', e => { if (drag) e.preventDefault(); }, { passive: false });
+    container.addEventListener('contextmenu', e => { if (e.target.closest(rowSelector)) e.preventDefault(); });
+    container.addEventListener('click', e => { if (suppressClick) { suppressClick = false; e.stopPropagation(); e.preventDefault(); } }, true);
+}
+
+function fpReorderFamilyTodos(keys) {
+    const indexes = keys.map(k => Number(k.split(':')[1]));
+    const objects = indexes.map(i => todosData[i]);
+    if (objects.some(o => !o)) return;
+    const next = fpPlaceInSlots(todosData, indexes, objects);
+    todosData.splice(0, todosData.length, ...next);
+    todosData.forEach((t, i) => { t.sortOrder = i; });   // changing the stored position is what makes the new order sync
+    saveData();
+    renderTodos();
+    renderDashboard();
+}
+
+async function fpReorderPrivateTodos(keys) {
+    const ids = keys.map(k => k.split(':').slice(1).join(':'));
+    const indexes = ids.map(id => privateTodosData.findIndex(x => fpSafeId(x.id) === id));
+    if (indexes.some(i => i < 0)) return;
+    const objects = indexes.map(i => privateTodosData[i]);
+    const next = fpPlaceInSlots(privateTodosData, indexes, objects);
+    const changed = [];
+    next.forEach((item, i) => { if (item.order !== i) { item.order = i; changed.push(item); } });
+    privateTodosData = next;
+    renderTodos();
+    const collection = privateTodosCollection();
+    if (!collection || !changed.length) return;
+    try {
+        const batch = firebaseDb.batch();
+        changed.forEach(item => batch.update(collection.doc(item.id), { order: item.order }));
+        await batch.commit();
+    } catch (error) {
+        fpLogProblem('private todo reorder', error);
+        showToast('Could not save the new order');
+    }
+}
+
+function fpInitTodoDrag() {
+    const container = document.getElementById('todo-list-container');
+    if (!container || container.dataset.dragReorder) return;
+    fpAttachDragReorder(container, '[data-drag]', keys => {
+        if (String(keys[0]).startsWith('ptodo:')) fpReorderPrivateTodos(keys); else fpReorderFamilyTodos(keys);
+    });
+}
+
+function fpTodoDragTip() {
+    try {
+        const container = document.getElementById('todo-list-container');
+        if (!container || localStorage.getItem('fam_drag_tip')) return;
+        if (container.querySelectorAll('[data-drag]').length >= 2) {
+            localStorage.setItem('fam_drag_tip', '1');
+            showToast('Tip: hold a task, then drag it up or down');
+        }
+    } catch (e) { /* storage unavailable */ }
+}
+
 function fpInitHoldEdit() {
-    ['todo-list-container', 'foodshop-list-container', 'familyshop-list-container', 'wishlist-list-container',
+    ['foodshop-list-container', 'familyshop-list-container', 'wishlist-list-container',
      'cinema-list-container', 'home-list-container', 'chores-list-container']
         .forEach(id => fpAttachLongPress(document.getElementById(id), '[data-hold]', fpHoldEdit));
 }
@@ -7057,6 +7232,16 @@ function setTodoScope(scope) {
 }
 window.setTodoScope = setTodoScope;
 
+function fpComparePrivateTodos(a, b) {
+    const ao = typeof a.order === 'number' ? a.order : null;
+    const bo = typeof b.order === 'number' ? b.order : null;
+    const byCreated = String(a.createdAt || '').localeCompare(String(b.createdAt || ''));
+    if (ao !== null && bo !== null) return (ao - bo) || byCreated;
+    if (ao !== null) return -1;      // items you have ordered come first; new ones go to the bottom
+    if (bo !== null) return 1;
+    return byCreated;
+}
+
 async function loadPrivateTodos(uid) {
     if (!firebaseDb || !uid) return;
     if (privateTodosUnsubscribe) privateTodosUnsubscribe();
@@ -7066,7 +7251,7 @@ async function loadPrivateTodos(uid) {
     const collection = firebaseDb.collection('users').doc(uid).collection('privateTodos');
     privateTodosUnsubscribe = collection.onSnapshot(snapshot => {
         privateTodosData = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }))
-            .sort((a, b) => String(a.createdAt || '').localeCompare(String(b.createdAt || '')));
+            .sort(fpComparePrivateTodos);
         privateTodosLoaded = true;
         renderTodos();
     }, error => {
@@ -7184,7 +7369,7 @@ function renderPrivateTodos(container) {
         return;
     }
     container.innerHTML = privateTodosData.map(item => `
-        <div class="todo-divider-item ${item.done ? 'completed' : ''}" data-hold="ptodo:${fpSafeId(item.id)}">
+        <div class="todo-divider-item ${item.done ? 'completed' : ''}"${item.done ? '' : ` data-drag="ptodo:${fpSafeId(item.id)}"`}>
             <input type="checkbox" ${item.done ? 'checked' : ''} onchange="togglePrivateTodo('${fpSafeId(item.id)}', this.checked)" aria-label="Mark private item complete">
             <div class="todo-divider-content">
                 ${fpEditingPrivateId === item.id
@@ -7192,7 +7377,7 @@ function renderPrivateTodos(container) {
                     : `<span class="todo-divider-title" role="button" tabindex="0" title="Tap to edit" onclick="startPrivateEdit('${fpSafeId(item.id)}')" onkeydown="if(event.key==='Enter'){startPrivateEdit('${fpSafeId(item.id)}');}">${escapeToolText(item.text || '')}</span>`}
                 <div class="todo-divider-meta">${todoDueHtml(item.date)}<span class="person-dot bg-family" aria-hidden="true"></span><span>Private</span></div>
             </div>
-            <button type="button" class="todo-edit-btn" onclick="startPrivateEdit('${fpSafeId(item.id)}')" aria-label="Edit ${escapeToolText(item.text || 'private item')}" title="Edit item">✏️</button>
+            <button type="button" class="todo-edit-btn" onclick="editPrivateTodoHold('${fpSafeId(item.id)}')" aria-label="Edit ${escapeToolText(item.text || 'private item')}" title="Edit item">✏️</button>
         </div>
     `).join('');
 }
@@ -7405,7 +7590,8 @@ async function clearCompletedTodos() {
 }
 
 function renderTodos() {
-    fpInitHoldEdit();
+    fpInitTodoDrag();
+    setTimeout(fpTodoDragTip, 0);
     const container = document.getElementById('todo-list-container');
     if (!container) return;
     if (viewMode === 'family' && activeTodoScope === 'private') activeTodoScope = 'family';
@@ -7463,7 +7649,7 @@ function renderTodos() {
         : shared.map(({task:t, idx}) => {
             const displayWho = fpDisplayAssignee(t.who) || 'Family';
             return `
-                <div class="todo-divider-item ${t.done ? 'completed' : ''}" data-hold="todo:${idx}">
+                <div class="todo-divider-item ${t.done ? 'completed' : ''}"${t.done ? '' : ` data-drag="todo:${idx}"`}>
                     <input type="checkbox" ${t.done ? 'checked' : ''} onchange="toggleTodoCheck(${idx})" aria-label="Mark task complete">
                     <div class="todo-divider-content">
                         ${t.isEditing
@@ -7471,7 +7657,7 @@ function renderTodos() {
                             : `<span class="todo-divider-title" role="button" tabindex="0" title="Tap to edit" onclick="startTodoEdit(${idx})" onkeydown="if(event.key==='Enter'){startTodoEdit(${idx});}">${escapeToolText(t.text || '')}</span>`}
                         <div class="todo-divider-meta">${todoDueHtml(t.date)}<span class="person-dot bg-${fpAssigneeStyle(t.who)}"${fpNameColourStyle(t.who,true)} aria-hidden="true"></span><span class="todo-person-name who-${fpAssigneeStyle(t.who)}" role="button" tabindex="0" title="Change who it's for" onclick="changeTodoAssignee(${idx})" onkeydown="if(event.key==='Enter'){changeTodoAssignee(${idx});}"${fpNameColourStyle(t.who)}>${escapeToolText(displayWho)}</span></div>
                     </div>
-                    ${t.isEditing ? '' : `<button type="button" class="todo-edit-btn" onclick="startTodoEdit(${idx})" aria-label="Edit task: ${escapeToolText(t.text || 'task')}" title="Edit task">✏️</button>`}
+                    ${t.isEditing ? '' : `<button type="button" class="todo-edit-btn" onclick="editTodoHold(${idx})" aria-label="Edit task: ${escapeToolText(t.text || 'task')}" title="Edit task">✏️</button>`}
                 </div>`;
         }).join('');
     updateClearCompletedButton();
