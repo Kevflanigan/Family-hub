@@ -2066,6 +2066,11 @@ html[data-theme="dark"] .fp-dialog-actions .fp-delete-left { color:#f08a80; }
 #fp-update-banner button { min-height:40px; padding:0 14px; border:0; border-radius:10px; background:#fff; color:#245b67; font:inherit; font-weight:800; cursor:pointer; }
 #fp-update-banner .fp-update-dismiss { background:transparent; color:#fff; padding:0 8px; min-width:40px; }
 html[data-theme="dark"] #fp-update-banner { background:#2c6a78; }
+
+/* Places: map first, shorter, collapsible */
+.places-map-head { display:flex; align-items:center; justify-content:space-between; gap:10px; }
+.places-map-head .tool-btn { min-height:40px; padding:0 14px; white-space:nowrap; }
+#places-map-wrap #places-map { height:260px; min-height:260px; }
 </style>
 </head>
 <body>
@@ -2134,7 +2139,7 @@ html[data-theme="dark"] #fp-update-banner { background:#2c6a78; }
           </form>
           <div class="auth-message" id="auth-message" role="status" aria-live="polite"></div>
           <button class="auth-secondary" type="button" onclick="window.fpShowChildGate()">Child joining a family?</button>
-          <p class="auth-small" id="auth-version-label">Version 2.52 · build 2026-12-10.1</p>
+          <p class="auth-small" id="auth-version-label">Version 2.53 · build 2026-12-10.2</p>
           <p class="auth-small">Each adult or family member has their own account. Signing in with Google skips the email check. If you use an email and password instead, verify your email first. Then create a household or join one with an invitation code.</p>
         </div>
 
@@ -2786,6 +2791,10 @@ html[data-theme="dark"] #fp-update-banner { background:#2c6a78; }
             </section>
         </div>
         <div id="addressbook-places-panel" style="display:none;">
+            <section class="places-scoped-card" id="places-map-card">
+                <div class="places-scoped-title places-map-head"><span>🗺️ Interactive Map</span><button type="button" id="places-map-toggle" class="tool-btn secondary" onclick="fpTogglePlacesMap()" aria-expanded="true">Hide map</button></div>
+                <div id="places-map-wrap"><div id="places-map"></div></div>
+            </section>
             <section class="places-scoped-card">
                 <div class="places-scoped-title">📍 Places to Visit</div>
                 <div class="compact-scoped-add-group">
@@ -2795,17 +2804,13 @@ html[data-theme="dark"] #fp-update-banner { background:#2c6a78; }
                 </div>
                 <div id="places-dynamic-list-container" style="display:flex; flex-direction:column;"></div>
             </section>
-            <section class="places-scoped-card">
-                <div class="places-scoped-title">🗺️ Interactive Map</div>
-                <div id="places-map"></div>
-            </section>
         </div>
     </div>
 
     <!-- Account page -->
     <div id="view-account" class="view">
         <section class="card acct-head">
-            <div class="acct-head-text"><div class="card-title">⚙️ Account</div><p class="tool-note" id="app-version-label">Version 2.52 · build 2026-12-10.1</p></div>
+            <div class="acct-head-text"><div class="card-title">⚙️ Account</div><p class="tool-note" id="app-version-label">Version 2.53 · build 2026-12-10.2</p></div>
             <button type="button" class="tool-btn secondary acct-signout" onclick="fpSignOut()">Sign out</button>
         </section>
 <div class="calendar-main-tabs" role="tablist" aria-label="Account sections" id="account-tabs">
@@ -4893,7 +4898,7 @@ async function fpApproveJoinRequest(uid,approve){
 }
 window.fpApproveJoinRequest=fpApproveJoinRequest;
 
-const FP_VERSION='2.52',FP_BUILD='2026-12-10.1';
+const FP_VERSION='2.53',FP_BUILD='2026-12-10.2';
 // ================= Problem log =================
 // Keeps the last 50 problems on this phone. Adults also send a short note (error text and screen name only,
 // never lists, names of entries or email addresses) so the household owner can see what is going wrong.
@@ -5865,6 +5870,7 @@ function showView(viewId, navBtn) {
     if (viewId === 'addressbook') {
         renderAddressBook();
         if (document.getElementById('addressbook-places-panel')?.style.display !== 'none') {
+            fpApplyPlacesMapState();
             setTimeout(() => initMap(), 180);
         }
     }
@@ -7022,6 +7028,7 @@ function setAddressPlacesView(mode) {
     addressBtn.setAttribute('aria-pressed', String(addresses)); 
     placesBtn.setAttribute('aria-pressed', String(!addresses));
     if (!addresses) {
+        fpApplyPlacesMapState();
         setTimeout(() => initMap(), 180);
     }
 }
@@ -7137,9 +7144,26 @@ function renderPlacesView() {
     }).join('');
 
     if (document.getElementById('addressbook-places-panel')?.style.display !== 'none' && document.getElementById('view-addressbook')?.classList.contains('active')) {
+        fpApplyPlacesMapState();
         setTimeout(() => initMap(), 180);
     }
 }
+
+function fpApplyPlacesMapState() {
+    const hidden = localStorage.getItem('fam_places_map_hidden') === '1';
+    const wrap = document.getElementById('places-map-wrap');
+    const button = document.getElementById('places-map-toggle');
+    if (wrap) wrap.style.display = hidden ? 'none' : '';
+    if (button) { button.textContent = hidden ? 'Show map' : 'Hide map'; button.setAttribute('aria-expanded', String(!hidden)); }
+}
+
+function fpTogglePlacesMap() {
+    const wasHidden = localStorage.getItem('fam_places_map_hidden') === '1';
+    localStorage.setItem('fam_places_map_hidden', wasHidden ? '0' : '1');
+    fpApplyPlacesMapState();
+    if (wasHidden) setTimeout(() => { initMap(); if (mapInstance) mapInstance.invalidateSize(true); }, 60);
+}
+window.fpTogglePlacesMap = fpTogglePlacesMap;
 
 let mapInstance = null;
 let mapMarkers = [];
@@ -7149,6 +7173,7 @@ async function initMap() {
     const mapContainer = document.getElementById('places-map');
     const placesPanel = document.getElementById('addressbook-places-panel');
     if (!mapContainer || !placesPanel || placesPanel.style.display === 'none') return;
+    if (localStorage.getItem('fam_places_map_hidden') === '1') return;   // hidden by choice: skip loading tiles and postcode lookups
     if (!window.L) {
         mapContainer.innerHTML = '<div class="map-status">The map library could not be loaded. Please check your connection and try again.</div>';
         return;
