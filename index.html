@@ -2059,6 +2059,13 @@ html[data-theme="dark"] .fp-dialog-actions .fp-delete-left { color:#f08a80; }
 [data-drag]:not(:focus-within) { -webkit-user-select:none; user-select:none; -webkit-touch-callout:none; }
 .fp-drag-sibling { transition:transform .16s ease; }
 .fp-dragging { position:relative; z-index:20; transition:none; background:var(--card); border-radius:12px; box-shadow:0 10px 28px rgba(0,0,0,.30); }
+
+/* Update banner */
+#fp-update-banner { position:fixed; left:12px; right:12px; bottom:calc(env(safe-area-inset-bottom,0px) + 92px); z-index:9000; display:flex; align-items:center; gap:10px; padding:10px 12px; border-radius:14px; background:#245b67; color:#fff; font-weight:700; font-size:.92rem; box-shadow:0 8px 24px rgba(0,0,0,.35); }
+#fp-update-banner span { flex:1; }
+#fp-update-banner button { min-height:40px; padding:0 14px; border:0; border-radius:10px; background:#fff; color:#245b67; font:inherit; font-weight:800; cursor:pointer; }
+#fp-update-banner .fp-update-dismiss { background:transparent; color:#fff; padding:0 8px; min-width:40px; }
+html[data-theme="dark"] #fp-update-banner { background:#2c6a78; }
 </style>
 </head>
 <body>
@@ -2127,7 +2134,7 @@ html[data-theme="dark"] .fp-dialog-actions .fp-delete-left { color:#f08a80; }
           </form>
           <div class="auth-message" id="auth-message" role="status" aria-live="polite"></div>
           <button class="auth-secondary" type="button" onclick="window.fpShowChildGate()">Child joining a family?</button>
-          <p class="auth-small" id="auth-version-label">Version 2.51 · build 2026-12-03.1</p>
+          <p class="auth-small" id="auth-version-label">Version 2.52 · build 2026-12-10.1</p>
           <p class="auth-small">Each adult or family member has their own account. Signing in with Google skips the email check. If you use an email and password instead, verify your email first. Then create a household or join one with an invitation code.</p>
         </div>
 
@@ -2798,7 +2805,7 @@ html[data-theme="dark"] .fp-dialog-actions .fp-delete-left { color:#f08a80; }
     <!-- Account page -->
     <div id="view-account" class="view">
         <section class="card acct-head">
-            <div class="acct-head-text"><div class="card-title">⚙️ Account</div><p class="tool-note" id="app-version-label">Version 2.51 · build 2026-12-03.1</p></div>
+            <div class="acct-head-text"><div class="card-title">⚙️ Account</div><p class="tool-note" id="app-version-label">Version 2.52 · build 2026-12-10.1</p></div>
             <button type="button" class="tool-btn secondary acct-signout" onclick="fpSignOut()">Sign out</button>
         </section>
 <div class="calendar-main-tabs" role="tablist" aria-label="Account sections" id="account-tabs">
@@ -4886,7 +4893,7 @@ async function fpApproveJoinRequest(uid,approve){
 }
 window.fpApproveJoinRequest=fpApproveJoinRequest;
 
-const FP_VERSION='2.51',FP_BUILD='2026-12-03.1';
+const FP_VERSION='2.52',FP_BUILD='2026-12-10.1';
 // ================= Problem log =================
 // Keeps the last 50 problems on this phone. Adults also send a short note (error text and screen name only,
 // never lists, names of entries or email addresses) so the household owner can see what is going wrong.
@@ -4894,10 +4901,53 @@ const FP_LOG_KEY='fam_error_log', FP_LOG_MAX=50;
 let fpLogSessionCount=0;
 function fpScrub(t){return String(t==null?'':t).replace(/[\w.+-]+@[\w-]+\.[\w.-]+/g,'[email]').replace(/\s+/g,' ').slice(0,300);}
 function fpReadLog(){try{return JSON.parse(localStorage.getItem(FP_LOG_KEY)||'[]');}catch(e){return [];}}
+
+// ---------------------------------------------------------------------------
+// "NEW VERSION AVAILABLE" banner: checks the server for a newer build while the app is open.
+// ---------------------------------------------------------------------------
+let fpLastUpdateCheck = 0;
+function fpShowUpdateBanner(version, build) {
+    if (document.getElementById('fp-update-banner')) return;
+    const safe = x => (/^[\w.\-]+$/.test(x) ? x : '');
+    const label = safe(version) ? `New version available (${safe(version)})` : 'A new version is available';
+    const bar = document.createElement('div');
+    bar.id = 'fp-update-banner';
+    bar.setAttribute('role', 'status');
+    const text = document.createElement('span');
+    text.textContent = label;
+    const refresh = document.createElement('button');
+    refresh.type = 'button'; refresh.textContent = 'Refresh';
+    refresh.onclick = () => location.reload();
+    const dismiss = document.createElement('button');
+    dismiss.type = 'button'; dismiss.textContent = '✕'; dismiss.setAttribute('aria-label', 'Dismiss');
+    dismiss.className = 'fp-update-dismiss';
+    dismiss.onclick = () => { try { sessionStorage.setItem('fam_update_dismissed', version + ' ' + build); } catch (e) { /* ignore */ } bar.remove(); };
+    bar.append(text, refresh, dismiss);
+    document.body.appendChild(bar);
+}
+
+async function fpCheckForUpdate(force) {
+    try {
+        if (!navigator.onLine) return;
+        const now = Date.now();
+        if (!force && now - fpLastUpdateCheck < 5 * 60 * 1000) return;
+        fpLastUpdateCheck = now;
+        const res = await fetch(location.pathname + '?fpv=' + now, { cache: 'no-store' });
+        if (!res.ok) return;
+        const m = (await res.text()).match(/const FP_VERSION='([^']+)',FP_BUILD='([^']+)'/);
+        if (!m || (m[1] === FP_VERSION && m[2] === FP_BUILD)) return;
+        if (sessionStorage.getItem('fam_update_dismissed') === m[1] + ' ' + m[2]) return;
+        fpShowUpdateBanner(m[1], m[2]);
+    } catch (e) { /* offline or blocked: try again later */ }
+}
+setTimeout(() => fpCheckForUpdate(true), 8000);
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') fpCheckForUpdate(false); });
+setInterval(() => fpCheckForUpdate(false), 30 * 60 * 1000);
+
 function fpLogProblem(context,err){
   try{
     const message=fpScrub(err&&err.message?err.message:(typeof err==='string'?err:''));
-    if(!message||/ResizeObserver|^Script error/i.test(message))return;
+    if(!message||/ResizeObserver|^Script error|WebChannelConnection RPC 'Listen' stream \S+ transport errored/i.test(message))return;
     const entry={at:Date.now(),context:fpScrub(context).slice(0,60),message,code:fpScrub(err&&err.code||'').slice(0,60),view:fpScrub((document.querySelector('.view.active')||{}).id||'').slice(0,60),version:(FP_VERSION+' '+FP_BUILD).slice(0,60)};
     const list=fpReadLog(),last=list[list.length-1];
     const repeat=last&&last.message===entry.message&&last.context===entry.context&&entry.at-last.at<60000;

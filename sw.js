@@ -1,6 +1,6 @@
 // FamilyPlan service worker: lets the app open offline, install on a phone and show push notifications.
 // Bump CACHE whenever you upload a new build so phones drop the old copy.
-const CACHE = 'familyplan-2.46-2026-11-30.2';
+const CACHE = 'familyplan-2.52-2026-12-10.1';
 const SHELL = ['./', 'index.html', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'apple-touch-icon.png', 'familiplan-icon.png'];
 
 self.addEventListener('install', e => {
@@ -13,10 +13,11 @@ self.addEventListener('fetch', e => {
   const req = e.request;
   if (req.method !== 'GET') return;
   if (new URL(req.url).origin !== self.location.origin) return; // never touch Firebase, maps or fonts
+  if (req.cache === 'no-store') return;                          // the app's own update check must reach the server
   if (req.mode === 'navigate') {
     // Network first so you always get the newest app; fall back to the saved copy when offline.
     // Only good responses are saved, so an error page can never become the offline app.
-    e.respondWith(fetch(req).then(r => { if (r.ok) { const copy = r.clone(); caches.open(CACHE).then(c => c.put('index.html', copy)); } return r; })
+    e.respondWith(fetch(req, { cache: 'no-cache' }).then(r => { if (r.ok) { const copy = r.clone(); caches.open(CACHE).then(c => c.put('index.html', copy)); } return r; })
       .catch(() => caches.match('index.html').then(r => r || caches.match('./'))));
     return;
   }
