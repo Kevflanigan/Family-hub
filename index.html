@@ -2127,7 +2127,7 @@ html[data-theme="dark"] .fp-dialog-actions .fp-delete-left { color:#f08a80; }
           </form>
           <div class="auth-message" id="auth-message" role="status" aria-live="polite"></div>
           <button class="auth-secondary" type="button" onclick="window.fpShowChildGate()">Child joining a family?</button>
-          <p class="auth-small" id="auth-version-label">Version 2.50 · build 2026-12-02.2</p>
+          <p class="auth-small" id="auth-version-label">Version 2.51 · build 2026-12-03.1</p>
           <p class="auth-small">Each adult or family member has their own account. Signing in with Google skips the email check. If you use an email and password instead, verify your email first. Then create a household or join one with an invitation code.</p>
         </div>
 
@@ -2798,7 +2798,7 @@ html[data-theme="dark"] .fp-dialog-actions .fp-delete-left { color:#f08a80; }
     <!-- Account page -->
     <div id="view-account" class="view">
         <section class="card acct-head">
-            <div class="acct-head-text"><div class="card-title">⚙️ Account</div><p class="tool-note" id="app-version-label">Version 2.50 · build 2026-12-02.2</p></div>
+            <div class="acct-head-text"><div class="card-title">⚙️ Account</div><p class="tool-note" id="app-version-label">Version 2.51 · build 2026-12-03.1</p></div>
             <button type="button" class="tool-btn secondary acct-signout" onclick="fpSignOut()">Sign out</button>
         </section>
 <div class="calendar-main-tabs" role="tablist" aria-label="Account sections" id="account-tabs">
@@ -4886,7 +4886,7 @@ async function fpApproveJoinRequest(uid,approve){
 }
 window.fpApproveJoinRequest=fpApproveJoinRequest;
 
-const FP_VERSION='2.50',FP_BUILD='2026-12-02.2';
+const FP_VERSION='2.51',FP_BUILD='2026-12-03.1';
 // ================= Problem log =================
 // Keeps the last 50 problems on this phone. Adults also send a short note (error text and screen name only,
 // never lists, names of entries or email addresses) so the household owner can see what is going wrong.
@@ -6827,6 +6827,18 @@ function fpAttachDragReorder(container, rowSelector, onReorder) {
     container.addEventListener('click', e => { if (suppressClick) { suppressClick = false; e.stopPropagation(); e.preventDefault(); } }, true);
 }
 
+function fpReorderJobs(groupIdx, keys) {
+    const group = choresData[groupIdx];
+    if (!group) return;
+    const indexes = keys.map(k => Number(k.split(':')[2]));
+    const objects = indexes.map(i => group.chores[i]);
+    if (objects.some(o => o === undefined)) return;
+    const next = fpPlaceInSlots(group.chores, indexes, objects);
+    group.chores.splice(0, group.chores.length, ...next);
+    saveData();
+    renderChores();
+}
+
 function fpReorderFamilyTodos(keys) {
     const indexes = keys.map(k => Number(k.split(':')[1]));
     const objects = indexes.map(i => todosData[i]);
@@ -6882,7 +6894,7 @@ function fpTodoDragTip() {
 
 function fpInitHoldEdit() {
     ['foodshop-list-container', 'familyshop-list-container', 'wishlist-list-container',
-     'cinema-list-container', 'home-list-container', 'chores-list-container']
+     'cinema-list-container', 'home-list-container']
         .forEach(id => fpAttachLongPress(document.getElementById(id), '[data-hold]', fpHoldEdit));
 }
 
@@ -7814,15 +7826,16 @@ function renderChores() {
                 <input type="text" id="chore-input-${kIdx}" class="compact-scoped-input" placeholder="Add job..." enterkeyhint="done" onkeydown="if(event.key==='Enter') addKidChore(${kIdx})">
                 <button class="compact-scoped-add-btn" onclick="addKidChore(${kIdx})" aria-label="Add job">+</button>
             </div>
-            <div style="display:flex; flex-direction:column;">
+            <div class="job-rows" data-group="${kIdx}" style="display:flex; flex-direction:column;">
                 ${k.chores.length === 0 ? '<span style="font-size:0.8rem; color:var(--muted); padding:2px 0;">Nothing here yet.</span>' : k.chores.map((c, cIdx) => {
                     const choreText = typeof c === 'string' ? c : c.text;
                     return `
-                        <div class="compact-scoped-item" data-hold="job:${kIdx}:${cIdx}">
+                        <div class="compact-scoped-item"${typeof c === 'object' && c.done ? '' : ` data-drag="job:${kIdx}:${cIdx}"`}>
                             <div class="compact-scoped-left">
                                 <input type="checkbox" class="compact-scoped-checkbox" ${typeof c === 'object' && c.done ? 'checked' : ''} onchange="toggleKidChore(${kIdx}, ${cIdx})" aria-label="Mark job done">
                                 <span class="todo-item-label">${escapeToolText(choreText)}</span>
                             </div>
+                            <button type="button" class="todo-edit-btn" onclick="editJobHold(${kIdx}, ${cIdx})" aria-label="Edit job" title="Edit job">✏️</button>
                             <button class="action-btn delete-btn" onclick="deleteKidChore(${kIdx}, ${cIdx})" aria-label="Delete job">✕</button>
                         </div>`;
                 }).join('')}
@@ -7842,6 +7855,10 @@ function renderChores() {
         </div>`;
     }).join('');
     container.innerHTML = addHtml + (groups || '<div class="list-empty">Create a group to get started: a person, a room or a colour, whatever your household uses.</div>');
+    container.querySelectorAll('.job-rows').forEach(el => {
+        const group = Number(el.getAttribute('data-group'));
+        fpAttachDragReorder(el, '[data-drag]', keys => fpReorderJobs(group, keys));
+    });
 }
 
 function addWishlistItem() {
