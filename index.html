@@ -2083,6 +2083,112 @@ html[data-theme="dark"] #fp-update-banner { background:#2c6a78; }
 .view.fp-has-tabs > .calendar-main-tabs { margin-top: var(--fp-tabs-gap-top); margin-bottom: var(--fp-tabs-gap-bottom); }
 #view-calendar.fp-has-tabs > .calendar-main-tabs { margin-left: 10px; margin-right: 10px; }   /* Calendar keeps its slightly wider side inset */
 .view.fp-has-tabs > div > .tool-section:first-child { margin-top: 0; }                      /* Money panes and Calendar handover: their first card adds 12px of its own; remove it so the gap is the token */
+
+/* ===== Compact section header bars (shared across all tabs) =====
+   Slimmer title rows + smaller action buttons. Buttons keep a 44px tap area
+   via an invisible ::after so touch targets stay accessible. */
+:root { --fp-hdr-title: 1rem; --fp-hdr-btn-h: 30px; }
+
+/* Titles: Shopping / Parcels / Meal Planner / Weekly / Calendar month / Money etc. */
+.card-title,
+.todo-scoped-title,
+.places-scoped-title,
+.restaurants-scoped-title,
+.watchlist-scoped-title,
+#view-monthlybudget .finance-page-title {
+    font-size: var(--fp-hdr-title);
+    line-height: 1.2;
+}
+.todo-scoped-title .todo-heading-icon { font-size: var(--fp-hdr-title); }
+
+/* Scoped-title rows (To-Do, Places, Restaurants, Watchlists, Jobs to be done) */
+.watchlist-scoped-title,
+.todo-scoped-title,
+.places-scoped-title,
+.restaurants-scoped-title {
+    margin-bottom: 6px;
+    min-height: 0;
+}
+.todo-scoped-title[style*="margin"] { margin-bottom: 6px !important; }
+
+/* Generic card headers */
+.card-header { margin-bottom: 6px; gap: 6px; }
+.card-header[style*="margin-bottom"] { margin-bottom: 6px !important; }
+.meal-planner-heading { padding-bottom: 6px; }
+
+/* Calendar (monthly) header bar */
+.card-calendar-wrapper { padding: .5rem 0; }
+.card-calendar-header { margin-bottom: .4rem; gap: 6px; }
+.calendar-controls { gap: 6px; }
+.calendar-nav { gap: 4px; }
+
+/* Weekly planner header bar */
+.weekly-planner-heading { gap: 6px; margin-bottom: 6px; }
+.weekly-planner-controls { gap: 4px; }
+.weekly-planner-range { font-size: .8rem; min-width: 120px; }
+
+/* ‹ › nav buttons: visually slim, tap area still 44px */
+.cal-nav-btn {
+    width: var(--fp-hdr-btn-h);
+    height: var(--fp-hdr-btn-h);
+    min-width: var(--fp-hdr-btn-h);
+    min-height: var(--fp-hdr-btn-h);
+    border-radius: 10px;
+    font-size: .9rem;
+    line-height: 1;
+    padding: 0;
+    position: relative;
+}
+.cal-nav-btn::after { content: ""; position: absolute; inset: -7px; }
+
+/* Header action buttons: "Clear completed", "Hide map", etc. */
+.todo-heading-clear,
+.places-map-head .tool-btn {
+    min-height: 28px !important;
+    height: auto;
+    padding: 4px 10px !important;
+    font-size: .72rem;
+    line-height: 1.1;
+    border-radius: 10px;
+    position: relative;
+}
+.todo-heading-clear::after,
+.places-map-head .tool-btn::after { content: ""; position: absolute; inset: -8px -4px; }
+
+/* Slimmer standalone heading cards (e.g. Address Book title card) */
+section.card > .card-title:only-child,
+section.card > .card-title:first-child:not(:only-child) { margin-bottom: 0; }
+
+/* Slightly tighter scoped cards so the header bar hugs its content */
+.compact-scoped-card,
+.places-scoped-card,
+.restaurants-scoped-card { padding-top: .5rem; padding-bottom: .55rem; }
+
+/* ===== Bucket list (private) + 4-tab Shopping bar ===== */
+#view-shopping > .calendar-main-tabs { gap: 4px !important; }
+#view-shopping > .calendar-main-tabs .cal-main-tab { font-size: .72rem; padding-left: 2px; padding-right: 2px; white-space: nowrap; }
+#account-tabs { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+@media (min-width: 560px) { #account-tabs { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+#bucket-list-section textarea { width: 100%; box-sizing: border-box; border: 1px solid #dce7e1; border-radius: 10px; padding: 9px 10px; font: inherit; background: #fff; color: var(--text); resize: vertical; }
+.bucket-filters { margin: 12px 0 6px; padding: 4px; }
+.bucket-list { display: flex; flex-direction: column; gap: 8px; margin-top: 8px; }
+.bucket-item { display: flex; align-items: flex-start; gap: 10px; padding: 10px 10px 10px 12px; background: #fbfdfb; border: 1px solid #e3ebe7; border-radius: 14px; }
+.bucket-check { flex: 0 0 auto; width: 26px; height: 26px; min-width: 26px; min-height: 26px; margin-top: 1px; border-radius: 50%; border: 2px solid #9bb8ae; background: #fff; color: #fff; font-weight: 900; font-size: .85rem; line-height: 1; cursor: pointer; display: grid; place-items: center; position: relative; padding: 0; }
+.bucket-check::after { content: ""; position: absolute; inset: -9px; }
+.bucket-item.is-done .bucket-check { background: var(--accent, #245b67); border-color: var(--accent, #245b67); }
+.bucket-body { flex: 1; min-width: 0; }
+.bucket-title { font-weight: 800; font-size: .95rem; overflow-wrap: anywhere; }
+.bucket-item.is-done .bucket-title { text-decoration: line-through; opacity: .6; }
+.bucket-meta { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-top: 4px; font-size: .75rem; color: var(--muted); font-weight: 700; }
+.bucket-chip { background: #eaf3ef; color: #326b60; border: 1px solid #d9eae2; border-radius: 999px; padding: 1px 8px; }
+.bucket-date.is-overdue { color: #b3261e; }
+.bucket-notes { margin-top: 4px; font-size: .82rem; color: var(--muted); overflow-wrap: anywhere; white-space: pre-wrap; }
+html[data-theme="dark"] .bucket-item { background: var(--surface-2, #1d2a30); border-color: var(--border); }
+html[data-theme="dark"] .bucket-check { background: transparent; border-color: var(--muted); }
+html[data-theme="dark"] .bucket-item.is-done .bucket-check { background: var(--accent); border-color: var(--accent); color: #0f1719; }
+html[data-theme="dark"] .bucket-chip { background: #27393f; color: var(--text); border-color: var(--border); }
+html[data-theme="dark"] .bucket-date.is-overdue { color: var(--danger-text, #ff9a8f); }
+html[data-theme="dark"] #bucket-list-section textarea { background: var(--surface-2, #1d2a30); border-color: var(--border); }
 </style>
 </head>
 <body>
@@ -2548,6 +2654,7 @@ html[data-theme="dark"] #fp-update-banner { background:#2c6a78; }
             <button type="button" id="shopping-toggle-meals" class="cal-main-tab active" onclick="setShoppingView('meals')" aria-pressed="true" style="flex:1;">🍽️ Meals</button>
             <button type="button" id="shopping-toggle-list" class="cal-main-tab" onclick="setShoppingView('list')" aria-pressed="false" style="flex:1;">🛒 Shopping</button>
             <button type="button" id="shopping-toggle-parcels" class="cal-main-tab" onclick="setShoppingView('parcels')" aria-pressed="false" style="flex:1;">📦 Parcels</button>
+            <button type="button" id="shopping-toggle-gifts" class="cal-main-tab" onclick="setShoppingView('gifts')" aria-pressed="false" style="flex:1;">🎁 Gifts</button>
         </div>
         <div id="shopping-meals-panel">
             <section class="card" style="margin-bottom:0.8rem;">
@@ -2567,6 +2674,16 @@ html[data-theme="dark"] #fp-update-banner { background:#2c6a78; }
                     <button class="compact-scoped-add-btn" onclick="addParcel()" aria-label="Add parcel">+</button>
                 </div>
                 <div id="parcel-list-container" class="list-container"></div>
+            </section>
+        </div>
+        <div id="shopping-gifts-panel" style="display:none;">
+            <section class="card">
+                <div class="card-header"><div class="card-title">🎁 Gift Wishlist</div></div>
+                <div class="compact-scoped-add-group">
+                    <input type="text" id="wishlist-quick-input" class="wishlist-scoped-input" placeholder="Add gift idea..." enterkeyhint="done" onkeydown="if(event.key==='Enter') addWishlistItem()">
+                    <button class="compact-scoped-add-btn" onclick="addWishlistItem()" aria-label="Add gift">+</button>
+                </div>
+                <div id="wishlist-list-container" style="display:flex; flex-direction:column;"></div>
             </section>
         </div>
         <div id="shopping-list-panel" style="display:none;">
@@ -2725,7 +2842,6 @@ html[data-theme="dark"] #fp-update-banner { background:#2c6a78; }
         <div class="calendar-main-tabs" role="group" aria-label="To-do lists and ideas" id="todo-main-tabs" style="display:flex;gap:4px;">
             <button type="button" class="cal-main-tab active" id="todo-tab-todo" onclick="fpSetTodoTab('todo')" aria-pressed="true" style="flex:1;">📝 To-Do</button>
             <button type="button" class="cal-main-tab" id="todo-tab-private" onclick="fpSetTodoTab('private')" aria-pressed="false" style="flex:1;">🔒 Private</button>
-            <button type="button" class="cal-main-tab" id="todo-tab-gift" onclick="fpSetTodoTab('gift')" aria-pressed="false" style="flex:1;">🎁 Gifts</button>
             <button type="button" class="cal-main-tab" id="todo-tab-ideas" onclick="fpSetTodoTab('ideas')" aria-pressed="false" style="flex:1;">💡 Ideas</button>
         </div>
         <div class="calendar-main-tabs" role="group" aria-label="Tasks and family ideas" style="display:flex;gap:8px;background:#e9f0ed;padding:5px;border-radius:14px;">
@@ -2738,7 +2854,6 @@ html[data-theme="dark"] #fp-update-banner { background:#2c6a78; }
             <div class="calendar-main-tabs todo-scope-tabs" role="group" aria-label="To-do list views" style="margin:0 0 12px;padding:4px;">
                 <button type="button" id="todo-scope-family" class="cal-main-tab active" onclick="setTodoScope('family')" aria-pressed="true" style="flex:1;">To-Do</button>
                 <button type="button" id="todo-scope-private" class="cal-main-tab" onclick="setTodoScope('private')" aria-pressed="false" style="flex:1;">Private</button>
-                <button type="button" id="todo-scope-gift" class="cal-main-tab" onclick="setTodoScope('gift')" aria-pressed="false" style="flex:1;">Gift</button>
             </div>
             <div id="todo-content-panel">
                 <p id="todo-scope-note" class="tool-note" style="display:none;">Household tasks assigned to you or everyone.</p>
@@ -2753,14 +2868,6 @@ html[data-theme="dark"] #fp-update-banner { background:#2c6a78; }
                 </div>
                 <div id="todo-selected-date" class="todo-selected-date" aria-live="polite"></div>
                 <div id="todo-list-container" class="list-container todo-list-clean"></div>
-            </div>
-            <div id="todo-gift-panel" style="display:none;">
-                <div class="todo-scoped-title" style="margin:4px 0 8px;">🎁 Gift Wishlist</div>
-                <div class="compact-scoped-add-group">
-                    <input type="text" id="wishlist-quick-input" class="wishlist-scoped-input" placeholder="Add gift idea..." enterkeyhint="done" onkeydown="if(event.key==='Enter') addWishlistItem()">
-                    <button class="compact-scoped-add-btn" onclick="addWishlistItem()" aria-label="Add gift">+</button>
-                </div>
-                <div id="wishlist-list-container" style="display:flex; flex-direction:column;"></div>
             </div>
         </section>
         <section id="todo-chores-panel" class="compact-scoped-card" style="margin-top:14px;">
@@ -2828,6 +2935,7 @@ html[data-theme="dark"] #fp-update-banner { background:#2c6a78; }
 <div class="calendar-main-tabs" role="tablist" aria-label="Account sections" id="account-tabs">
   <button type="button" class="cal-main-tab" role="tab" data-acct-tab="household" onclick="fpSetAccountTab('household')">🏡 Household <span id="acct-tab-badge" class="req-badge inline" hidden>0</span></button>
   <button type="button" class="cal-main-tab" role="tab" data-acct-tab="me" onclick="fpSetAccountTab('me')"><svg class="fp-person" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4.2"/><path d="M3.8 21c0-4.4 3.7-7.2 8.2-7.2s8.2 2.8 8.2 7.2z"/></svg> Me</button>
+  <button type="button" class="cal-main-tab" role="tab" data-acct-tab="bucket" onclick="fpSetAccountTab('bucket')">✨ Bucket list</button>
   <button type="button" class="cal-main-tab" role="tab" data-acct-tab="data" onclick="fpSetAccountTab('data')">⚙️ App & data</button>
 </div>
         <section class="tool-section" id="household-management-section" data-acct="household">
@@ -2881,6 +2989,24 @@ html[data-theme="dark"] #fp-update-banner { background:#2c6a78; }
                 <div class="profile-colour-preview"><span id="profile-colour-preview-dot" class="profile-colour-preview-dot"></span><span id="profile-colour-preview-name">Your name</span></div>
                 <p class="tool-note" id="profile-colour-status" aria-live="polite"></p>
             </div>
+        </section>
+<section class="tool-section" id="bucket-list-section" data-acct="bucket">
+            <h3>✨ My bucket list</h3>
+            <p class="tool-note bucket-privacy">🔒 Private to you. Only you can see or change these. They are never shared with your household.</p>
+            <form class="tool-form" onsubmit="fpBucketAdd(event)" autocomplete="off">
+                <label class="field-stack wide"><span>What do you want to do?</span><input id="bucket-title" required maxlength="120" placeholder="e.g. See the northern lights"></label>
+                <label class="field-stack"><span>Category</span><select id="bucket-category"></select></label>
+                <label class="field-stack"><span>Target date (optional)</span><input type="date" id="bucket-date"></label>
+                <label class="field-stack wide"><span>Notes (optional)</span><textarea id="bucket-notes" rows="2" maxlength="500" placeholder="Where, who with, ideas…"></textarea></label>
+                <button class="tool-btn wide" type="submit">Add to my bucket list</button>
+            </form>
+            <div class="calendar-main-tabs todo-scope-tabs bucket-filters" role="group" aria-label="Filter bucket list">
+                <button type="button" id="bucket-filter-open" class="cal-main-tab active" onclick="fpBucketSetFilter('open')" aria-pressed="true">To do</button>
+                <button type="button" id="bucket-filter-done" class="cal-main-tab" onclick="fpBucketSetFilter('done')" aria-pressed="false">Done</button>
+                <button type="button" id="bucket-filter-all" class="cal-main-tab" onclick="fpBucketSetFilter('all')" aria-pressed="false">All</button>
+            </div>
+            <div id="bucket-summary" class="tool-note" aria-live="polite"></div>
+            <div id="bucket-list-container" class="bucket-list"></div>
         </section>
         <section class="tool-section" id="appearance-section" data-acct="me">
             <h3>🎨 Appearance</h3>
@@ -3003,6 +3129,11 @@ let firebaseReady = false;
 let privateTodosData = [];
 let privateTodosUnsubscribe = null;
 let privateTodosLoaded = false;
+// Bucket list: strictly per-user, stored only at users/{uid}/bucketList (never in localStorage or household data).
+let bucketListData = [];
+let bucketListUnsubscribe = null;
+let bucketListOwnerUid = null;
+let bucketListFilter = 'open';
 let activeTodoScope = 'family';
 let newTodoAssignee = null;
 let fpAuthMode = 'signin';
@@ -5225,11 +5356,12 @@ if('serviceWorker' in navigator && (location.protocol==='https:'||location.hostn
 ['auth-version-label','app-version-label'].forEach(id=>{const e=document.getElementById(id);if(e)e.textContent=`Version ${FP_VERSION} · build ${FP_BUILD}`;});
 function fpSetTodoTab(tab){
   if(tab==='ideas'){setFamilyHubView('ideas');}
+  else if(tab==='gift'){fpOpenGifts();}
   else{setFamilyHubView('tasks');setTodoScope(tab==='todo'?'family':tab);}
 }
 function fpSyncTodoTabs(){
   const ideas=document.getElementById('family-toggle-ideas')?.classList.contains('active');
-  const scope=['family','private','gift'].find(k=>document.getElementById('todo-scope-'+k)?.classList.contains('active'))||'family';
+  const scope=['family','private'].find(k=>document.getElementById('todo-scope-'+k)?.classList.contains('active'))||'family';
   const cur=ideas?'ideas':(scope==='family'?'todo':scope);
   document.querySelectorAll('#todo-main-tabs .cal-main-tab').forEach(b=>{const on=b.id==='todo-tab-'+cur;b.classList.toggle('active',on);b.setAttribute('aria-pressed',on?'true':'false');});
   const inner=document.getElementById('todo-scope-family')?.parentElement;if(inner)inner.style.display='none';
@@ -5437,7 +5569,8 @@ window.fpSendLocalTest = fpSendLocalTest;
 window.fpSaveNotifSettings = fpSaveNotifSettings;
 
 function fpSetAccountTab(tab){
-  if(!['household','me','data'].includes(tab))tab='household';
+  if(!['household','me','bucket','data'].includes(tab))tab='household';
+  if(tab==='bucket'){try{fpBucketRender();}catch(e){}}
   if(tab==='me'){try{fpRenderNotifications();}catch(e){}}
   document.querySelectorAll('#view-account [data-acct]').forEach(el=>{el.style.display=el.dataset.acct===tab?'':'none';});
   document.querySelectorAll('#account-tabs [data-acct-tab]').forEach(b=>{const on=b.dataset.acctTab===tab;b.classList.toggle('active',on);b.setAttribute('aria-selected',on?'true':'false');});
@@ -5519,7 +5652,7 @@ function fpRenderMembers(snapshot) {
       const allowed=['chores','calendar','wishlist','meals'];
       permissionHtml='<div class="household-permission-grid">'+allowed.map(c=>{
         const v=(m.permissions||{})[c]||'No access';
-        const label={chores:'Jobs',calendar:'Calendar',wishlist:'Wishlist',meals:'Meals'}[c];
+        const label={chores:'Jobs',calendar:'Calendar',wishlist:'Gifts',meals:'Meals'}[c];
         return `<label>${label}<select onchange="fpSetChildPermission('${fpSafeId(uid)}','${fpSafeId(c)}',this.value)" ${fpIsOwnerOrParent()?'':'disabled'}><option ${v==='No access'?'selected':''}>No access</option><option ${v==='View only'?'selected':''}>View only</option><option ${v==='Contribute'?'selected':''}>Contribute</option></select></label>`;
       }).join('')+'</div>';
     }else if(role!=='owner'){
@@ -5639,6 +5772,7 @@ if (!householdId) {
                 setStatus('Leaving the household…');
                 await fpLeaveHouseholdCore(householdId, uid);
                 await deleteCollection(profileRef.collection('privateTodos'));
+                await deleteCollection(profileRef.collection('bucketList'));
                 if (profileSnap.exists) await profileRef.delete();
                 setStatus('Deleting sign-in account…');
                 await firebaseUser.delete();
@@ -5669,6 +5803,7 @@ if (!householdId) {
         await deleteCollection(
             profileRef.collection('privateTodos')
         );
+        await deleteCollection(profileRef.collection('bucketList'));
 
         if (householdId) {
             setStatus('Checking household membership…');
@@ -5760,6 +5895,7 @@ if(firebaseReady && firebaseAuth){
     if(!user){
       fpStopSharedListeners();fpHouseholdId=null;fpMemberData=null;fpHouseholdName='';
       if(privateTodosUnsubscribe)privateTodosUnsubscribe();privateTodosUnsubscribe=null;privateTodosData=[];privateTodosLoaded=false;
+      fpBucketClear();
       localStorage.removeItem('fam_logged_in');
       const gate=document.getElementById('auth-gate');if(gate)gate.style.display='flex';
       fpShowAuthStart();
@@ -7018,8 +7154,9 @@ function renderDashParcels() {
 }
 
 function setShoppingView(mode) {
-    const panels = { meals: 'shopping-meals-panel', list: 'shopping-list-panel', parcels: 'shopping-parcels-panel' };
-    const buttons = { meals: 'shopping-toggle-meals', list: 'shopping-toggle-list', parcels: 'shopping-toggle-parcels' };
+    const panels = { meals: 'shopping-meals-panel', list: 'shopping-list-panel', parcels: 'shopping-parcels-panel', gifts: 'shopping-gifts-panel' };
+    const buttons = { meals: 'shopping-toggle-meals', list: 'shopping-toggle-list', parcels: 'shopping-toggle-parcels', gifts: 'shopping-toggle-gifts' };
+    if (!panels[mode]) mode = 'meals';
     Object.keys(panels).forEach(key => {
         const on = key === mode;
         const panel = document.getElementById(panels[key]);
@@ -7027,7 +7164,14 @@ function setShoppingView(mode) {
         if (panel) panel.style.display = on ? 'block' : 'none';
         if (btn) { btn.classList.toggle('active', on); btn.setAttribute('aria-pressed', String(on)); }
     });
+    if (mode === 'gifts') renderWishlist();
 }
+// Gifts now live in Shopping. Older callers that asked for the To-Do "gift" scope land here.
+function fpOpenGifts() {
+    showView('shopping', document.getElementById('nav-btn-shopping'));
+    setShoppingView('gifts');
+}
+window.fpOpenGifts = fpOpenGifts;
 
 function setAddressPlacesView(mode) {
     const addresses = mode === 'addresses';
@@ -7296,12 +7440,12 @@ function renderRestaurantsView() {
 }
 
 function setTodoScope(scope) {
-    activeTodoScope = ['private', 'gift'].includes(scope) ? scope : 'family';
+    if (scope === 'gift') { fpOpenGifts(); scope = 'family'; } // Gifts moved to Shopping
+    activeTodoScope = scope === 'private' ? 'private' : 'family';
     if (viewMode === 'family' && activeTodoScope === 'private') activeTodoScope = 'family';
     const familyButton = document.getElementById('todo-scope-family');
     const privateButton = document.getElementById('todo-scope-private');
-    const giftButton = document.getElementById('todo-scope-gift');
-    [[familyButton, 'family'], [privateButton, 'private'], [giftButton, 'gift']].forEach(([button, value]) => {
+    [[familyButton, 'family'], [privateButton, 'private']].forEach(([button, value]) => {
         if (!button) return;
         button.classList.toggle('active', activeTodoScope === value);
         button.setAttribute('aria-pressed', String(activeTodoScope === value));
@@ -7310,14 +7454,11 @@ function setTodoScope(scope) {
         privateButton.disabled = viewMode === 'family';
         privateButton.title = viewMode === 'family' ? 'Private reminders are available in Just me only' : '';
     }
-    const isGift = activeTodoScope === 'gift';
     const todoPanel = document.getElementById('todo-content-panel');
-    const giftPanel = document.getElementById('todo-gift-panel');
     const choresPanel = document.getElementById('todo-chores-panel');
     const mainTitle = document.getElementById('todo-main-title');
-    if (mainTitle) mainTitle.style.display = isGift ? 'none' : '';
-    if (todoPanel) todoPanel.style.display = isGift ? 'none' : 'block';
-    if (giftPanel) giftPanel.style.display = isGift ? 'block' : 'none';
+    if (mainTitle) mainTitle.style.display = '';
+    if (todoPanel) todoPanel.style.display = 'block';
     if (choresPanel) choresPanel.style.display = activeTodoScope === 'family' ? 'block' : 'none';
     updateClearCompletedButton();
     const note = document.getElementById('todo-scope-note');
@@ -7326,8 +7467,7 @@ function setTodoScope(scope) {
         ? 'Your personal reminders are stored under your signed-in account and are not shared with the household.'
         : (viewMode === 'family' ? 'All shared household tasks.' : 'Household tasks assigned to you or everyone.');
     if (input) input.placeholder = activeTodoScope === 'private' ? 'Add reminder…' : 'Add task…';
-    if (isGift) renderWishlist();
-    else renderTodos();
+    renderTodos();
 }
 window.setTodoScope = setTodoScope;
 
@@ -7343,6 +7483,7 @@ function fpComparePrivateTodos(a, b) {
 
 async function loadPrivateTodos(uid) {
     if (!firebaseDb || !uid) return;
+    fpBucketLoad(uid);
     if (privateTodosUnsubscribe) privateTodosUnsubscribe();
     privateTodosLoaded = false;
     privateTodosData = [];
@@ -7361,6 +7502,192 @@ async function loadPrivateTodos(uid) {
         showToast('Private list unavailable — check Firestore security rules');
     });
 }
+
+
+// ---------------------------------------------------------------------------
+// BUCKET LIST (private, per user)
+// Privacy model: the collection path is ALWAYS built from the signed-in user's own uid
+// (users/{firebaseUser.uid}/bucketList). No function accepts a uid from the UI or from data.
+// Every document stores ownerId, and anything whose ownerId differs is discarded client-side.
+// The matching Firestore security rules (firestore.rules.bucketlist.txt) enforce the same at the server.
+// ---------------------------------------------------------------------------
+const FP_BUCKET_CATEGORIES = ['Travel', 'Adventure', 'Food & drink', 'Learning', 'Creative', 'Family', 'Health & fitness', 'Other'];
+
+function fpBucketCollection() {
+    if (!firebaseDb || !firebaseUser || !firebaseUser.uid) return null;
+    return firebaseDb.collection('users').doc(firebaseUser.uid).collection('bucketList');
+}
+function fpBucketClear() {
+    if (bucketListUnsubscribe) { try { bucketListUnsubscribe(); } catch (e) {} }
+    bucketListUnsubscribe = null;
+    bucketListData = [];
+    bucketListOwnerUid = null;
+    try { fpBucketRender(); } catch (e) {}
+}
+function fpBucketLoad(uid) {
+    // Only ever load the list of the account that is signed in right now.
+    if (!firebaseDb || !firebaseUser || !uid || uid !== firebaseUser.uid) { fpBucketClear(); return; }
+    if (bucketListUnsubscribe && bucketListOwnerUid === uid) return;
+    fpBucketClear();
+    bucketListOwnerUid = uid;
+    const collection = fpBucketCollection();
+    if (!collection) return;
+    bucketListUnsubscribe = collection.onSnapshot(snapshot => {
+        if (!firebaseUser || firebaseUser.uid !== uid) { fpBucketClear(); return; }
+        bucketListData = snapshot.docs
+            .map(doc => ({ id: doc.id, ...doc.data() }))
+            .filter(item => item.ownerId === uid);
+        fpBucketRender();
+    }, error => {
+        console.error('Bucket list could not be loaded:', error);
+        bucketListData = [];
+        fpBucketRender();
+        showToast('Bucket list unavailable — check Firestore security rules');
+    });
+}
+function fpBucketSort(a, b) {
+    if (!!a.done !== !!b.done) return a.done ? 1 : -1;
+    const ad = a.targetDate || '', bd = b.targetDate || '';
+    if (ad !== bd) { if (!ad) return 1; if (!bd) return -1; return ad.localeCompare(bd); }
+    return String(a.createdAt || '').localeCompare(String(b.createdAt || ''));
+}
+function fpBucketSetFilter(mode) {
+    bucketListFilter = ['open', 'done', 'all'].includes(mode) ? mode : 'open';
+    ['open', 'done', 'all'].forEach(k => {
+        const b = document.getElementById('bucket-filter-' + k);
+        if (!b) return;
+        b.classList.toggle('active', k === bucketListFilter);
+        b.setAttribute('aria-pressed', String(k === bucketListFilter));
+    });
+    fpBucketRender();
+}
+function fpBucketFillCategories() {
+    const sel = document.getElementById('bucket-category');
+    if (!sel || sel.options.length) return;
+    sel.innerHTML = FP_BUCKET_CATEGORIES.map(c => `<option value="${escapeToolText(c)}">${escapeToolText(c)}</option>`).join('');
+}
+function fpBucketRender() {
+    fpBucketFillCategories();
+    const box = document.getElementById('bucket-list-container');
+    if (!box) return;
+    const all = bucketListData.slice().sort(fpBucketSort);
+    const doneCount = all.filter(i => i.done).length;
+    const summary = document.getElementById('bucket-summary');
+    if (summary) summary.textContent = all.length ? `${doneCount} of ${all.length} done` : '';
+    if (!firebaseUser) { box.innerHTML = '<div class="list-empty" style="font-size:.85rem;padding:.8rem;">Sign in to use your bucket list.</div>'; return; }
+    const shown = all.filter(i => bucketListFilter === 'all' ? true : bucketListFilter === 'done' ? i.done : !i.done);
+    if (!shown.length) {
+        const msg = !all.length ? 'Your bucket list is empty. Add something you’d love to do.'
+            : bucketListFilter === 'done' ? 'Nothing ticked off yet.' : 'Everything is done. Time to add more!';
+        box.innerHTML = `<div class="list-empty" style="font-size:.85rem;padding:.8rem;">${msg}</div>`;
+        return;
+    }
+    const today = fpIsoToday();
+    box.innerHTML = shown.map(item => {
+        const id = fpSafeId(item.id);
+        const overdue = !item.done && item.targetDate && item.targetDate < today;
+        return `<div class="bucket-item${item.done ? ' is-done' : ''}">
+            <button type="button" class="bucket-check" role="checkbox" aria-checked="${item.done ? 'true' : 'false'}" aria-label="${item.done ? 'Mark as not done' : 'Mark as done'}: ${escapeToolText(item.title)}" onclick="fpBucketToggle('${id}')">${item.done ? '✓' : ''}</button>
+            <div class="bucket-body">
+                <div class="bucket-title">${escapeToolText(item.title)}</div>
+                <div class="bucket-meta">
+                    ${item.category ? `<span class="bucket-chip">${escapeToolText(item.category)}</span>` : ''}
+                    ${item.targetDate ? `<span class="bucket-date${overdue ? ' is-overdue' : ''}">🗓 ${escapeToolText(dateLabel(item.targetDate))}${overdue ? ' · overdue' : ''}</span>` : ''}
+                </div>
+                ${item.notes ? `<div class="bucket-notes">${escapeToolText(item.notes)}</div>` : ''}
+            </div>
+            <button type="button" class="action-btn" aria-label="Edit ${escapeToolText(item.title)}" onclick="fpBucketEdit('${id}')">✏️</button>
+            <button type="button" class="action-btn delete-btn" aria-label="Delete ${escapeToolText(item.title)}" onclick="fpBucketDelete('${id}')">✕</button>
+        </div>`;
+    }).join('');
+}
+function fpBucketClean(v, max) { return String(v == null ? '' : v).replace(/\s+/g, ' ').trim().slice(0, max); }
+function fpBucketCategory(v) { return FP_BUCKET_CATEGORIES.includes(v) ? v : 'Other'; }
+function fpBucketValidDate(v) { return /^\d{4}-\d{2}-\d{2}$/.test(v || '') ? v : ''; }
+
+async function fpBucketAdd(e) {
+    if (e) e.preventDefault();
+    const collection = fpBucketCollection();
+    if (!collection) { showToast('Sign in to use your bucket list'); return; }
+    const title = fpBucketClean(document.getElementById('bucket-title').value, 120);
+    if (!title) { showToast('Give it a name first'); return; }
+    const notes = String(document.getElementById('bucket-notes').value || '').trim().slice(0, 500);
+    try {
+        await collection.add({
+            ownerId: firebaseUser.uid,
+            title,
+            notes,
+            category: fpBucketCategory(document.getElementById('bucket-category').value),
+            targetDate: fpBucketValidDate(document.getElementById('bucket-date').value),
+            done: false,
+            createdAt: new Date().toISOString(),
+            updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+        });
+        ['bucket-title', 'bucket-notes', 'bucket-date'].forEach(id => { const el = document.getElementById(id); if (el) el.value = ''; });
+        if (bucketListFilter === 'done') fpBucketSetFilter('open');
+        showToast('Added to your bucket list');
+    } catch (error) {
+        fpLogProblem('bucket list add', error);
+        showToast('Could not save — check Firestore rules');
+    }
+}
+async function fpBucketToggle(id) {
+    const collection = fpBucketCollection();
+    const item = bucketListData.find(x => x.id === id && x.ownerId === firebaseUser?.uid);
+    if (!collection || !item) return;
+    try {
+        await collection.doc(id).update({ done: !item.done, updatedAt: firebase.firestore.FieldValue.serverTimestamp() });
+        if (!item.done) showToast('Ticked off. Nice one!');
+    } catch (error) {
+        fpLogProblem('bucket list toggle', error);
+        showToast('Could not update item');
+    }
+}
+async function fpBucketEdit(id) {
+    const collection = fpBucketCollection();
+    const item = bucketListData.find(x => x.id === id && x.ownerId === firebaseUser?.uid);
+    if (!collection || !item) return;
+    const r = await fpDialog.form('Edit bucket list item', [
+        { key: 'title', label: 'What do you want to do?', value: item.title || '', maxLength: 120 },
+        { key: 'category', label: 'Category', type: 'select', options: FP_BUCKET_CATEGORIES.map(c => ({ value: c, label: c })), value: fpBucketCategory(item.category) },
+        { key: 'targetDate', label: 'Target date', type: 'date', value: item.targetDate || '' },
+        { key: 'notes', label: 'Notes', type: 'textarea', rows: 3, value: item.notes || '' }
+    ], { okLabel: 'Save', deleteLabel: 'Delete' });
+    if (!r) return;
+    if (r.__delete) { fpBucketDelete(id, true); return; }
+    const title = fpBucketClean(r.title, 120);
+    if (!title) { showToast('An item needs a name'); return; }
+    try {
+        await collection.doc(id).update({
+            title,
+            category: fpBucketCategory(r.category),
+            targetDate: fpBucketValidDate(r.targetDate),
+            notes: String(r.notes || '').trim().slice(0, 500),
+            updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+        });
+    } catch (error) {
+        fpLogProblem('bucket list edit', error);
+        showToast('Could not save changes');
+    }
+}
+async function fpBucketDelete(id) {
+    const collection = fpBucketCollection();
+    const item = bucketListData.find(x => x.id === id && x.ownerId === firebaseUser?.uid);
+    if (!collection || !item) return;
+    const saved = Object.assign({}, item); delete saved.id;
+    try {
+        await collection.doc(id).delete();
+        showUndoToast('Bucket list item removed', async () => {
+            try { await fpBucketCollection()?.doc(id).set(saved); }
+            catch (error) { console.error(error); showToast('Could not restore item'); }
+        });
+    } catch (error) {
+        fpLogProblem('bucket list delete', error);
+        showToast('Could not delete item');
+    }
+}
+window.fpBucketAdd = fpBucketAdd; window.fpBucketToggle = fpBucketToggle; window.fpBucketEdit = fpBucketEdit;
+window.fpBucketDelete = fpBucketDelete; window.fpBucketSetFilter = fpBucketSetFilter; window.fpBucketRender = fpBucketRender;
 
 function privateTodosCollection() {
     if (!firebaseDb || !firebaseUser) return null;
@@ -7643,11 +7970,10 @@ function editTodoItem(idx) { startTodoEdit(idx); }
 function updateClearCompletedButton() {
     const button = document.getElementById('todo-clear-completed');
     if (!button) return;
-    const isGift = activeTodoScope === 'gift';
-    const completedCount = isGift ? 0 : (activeTodoScope === 'private'
+    const completedCount = activeTodoScope === 'private'
         ? privateTodosData.filter(task => task.done).length
-        : todosData.filter(task => task.done && filterItem(task.who)).length);
-    button.style.display = isGift ? 'none' : '';
+        : todosData.filter(task => task.done && filterItem(task.who)).length;
+    button.style.display = '';
     button.disabled = completedCount === 0;
     button.textContent = completedCount ? `Clear completed (${completedCount})` : 'Clear completed';
 }
@@ -7694,25 +8020,10 @@ function renderTodos() {
     const container = document.getElementById('todo-list-container');
     if (!container) return;
     if (viewMode === 'family' && activeTodoScope === 'private') activeTodoScope = 'family';
-    if (activeTodoScope === 'gift') {
-        const todoPanel = document.getElementById('todo-content-panel');
-        const giftPanel = document.getElementById('todo-gift-panel');
-        const clearButton = document.getElementById('todo-clear-completed');
-        const choresPanel = document.getElementById('todo-chores-panel');
-        if (todoPanel) todoPanel.style.display = 'none';
-        if (giftPanel) giftPanel.style.display = 'block';
-        if (choresPanel) choresPanel.style.display = 'none';
-        if (clearButton) clearButton.style.display = 'none';
-        renderWishlist();
-        updateClearCompletedButton();
-        return;
-    }
     const todoPanel = document.getElementById('todo-content-panel');
-    const giftPanel = document.getElementById('todo-gift-panel');
     const choresPanel = document.getElementById('todo-chores-panel');
     const clearButton = document.getElementById('todo-clear-completed');
     if (todoPanel) todoPanel.style.display = 'block';
-    if (giftPanel) giftPanel.style.display = 'none';
     if (choresPanel) choresPanel.style.display = activeTodoScope === 'family' ? 'block' : 'none';
     if (clearButton) clearButton.style.display = '';
     const familyButton = document.getElementById('todo-scope-family');
