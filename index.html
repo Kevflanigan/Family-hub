@@ -2165,8 +2165,6 @@ section.card > .card-title:first-child:not(:only-child) { margin-bottom: 0; }
 .restaurants-scoped-card { padding-top: .5rem; padding-bottom: .55rem; }
 
 /* ===== Bucket list (private) + 4-tab Shopping bar ===== */
-#view-shopping > .calendar-main-tabs { gap: 4px !important; }
-#view-shopping > .calendar-main-tabs .cal-main-tab { font-size: .72rem; padding-left: 2px; padding-right: 2px; white-space: nowrap; }
 #bucket-list-section textarea { width: 100%; box-sizing: border-box; border: 1px solid #dce7e1; border-radius: 10px; padding: 9px 10px; font: inherit; background: #fff; color: var(--text); resize: vertical; }
 .bucket-filters { margin: 12px 0 6px; padding: 4px; }
 .bucket-list { display: flex; flex-direction: column; gap: 8px; margin-top: 8px; }
@@ -2187,6 +2185,29 @@ html[data-theme="dark"] .bucket-item.is-done .bucket-check { background: var(--a
 html[data-theme="dark"] .bucket-chip { background: #27393f; color: var(--text); border-color: var(--border); }
 html[data-theme="dark"] .bucket-date.is-overdue { color: var(--danger-text, #ff9a8f); }
 html[data-theme="dark"] #bucket-list-section textarea { background: var(--surface-2, #1d2a30); border-color: var(--border); }
+
+/* ===== Shared compact sub-navigation bar =====
+   ONE spec for the top tab bar of every screen (Calendar, Shopping, Money, To-Do, Address book).
+   Bar = 3px padding; pill = 34px tall. Tap area stays 44px via an invisible ::after. */
+.view.fp-has-tabs > .calendar-main-tabs {
+    display: grid;
+    grid-template-columns: none;
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(0, 1fr);
+    gap: 4px;
+    padding: 3px;
+    border-radius: 12px;
+}
+.view.fp-has-tabs > .calendar-main-tabs .cal-main-tab {
+    min-height: 34px !important;
+    padding: 6px 4px !important;
+    font-size: .75rem !important;
+    line-height: 1.2;
+    border-radius: 9px;
+    white-space: nowrap;
+    position: relative;
+}
+.view.fp-has-tabs > .calendar-main-tabs .cal-main-tab::after { content: ""; position: absolute; inset: -5px 0; }
 </style>
 </head>
 <body>
@@ -2601,7 +2622,7 @@ html[data-theme="dark"] #bucket-list-section textarea { background: var(--surfac
 
     <!-- VIEW 1: Calendar -->
     <div id="view-calendar" class="view fp-has-tabs" style="padding-left:0; padding-right:0;">
-        <div class="calendar-main-tabs" role="group" aria-label="Calendar view navigation" style="display:grid; grid-template-columns:repeat(3, minmax(0, 1fr)); gap:6px; background:#e9f0ed; padding:5px; border-radius:14px;">
+        <div class="calendar-main-tabs" role="group" aria-label="Calendar view navigation">
             <button type="button" id="cal-tab-handover" class="cal-main-tab" onclick="setCalendarPage('handover')">🤝 Handover</button>
             <button type="button" id="cal-tab-week" class="cal-main-tab active" onclick="setCalendarPage('week')">🗓️ Weekly</button>
             <button type="button" id="cal-tab-month" class="cal-main-tab" onclick="setCalendarPage('month')">📅 Monthly</button>
@@ -2648,7 +2669,7 @@ html[data-theme="dark"] #bucket-list-section textarea { background: var(--surfac
 
     <!-- VIEW 2: Shopping -->
     <div id="view-shopping" class="view fp-has-tabs">
-        <div class="calendar-main-tabs" role="group" aria-label="Shopping view" style="display:flex;gap:8px;background:#e9f0ed;padding:5px;border-radius:14px;">
+        <div class="calendar-main-tabs" role="group" aria-label="Shopping view">
             <button type="button" id="shopping-toggle-meals" class="cal-main-tab active" onclick="setShoppingView('meals')" aria-pressed="true" style="flex:1;">🍽️ Meals</button>
             <button type="button" id="shopping-toggle-list" class="cal-main-tab" onclick="setShoppingView('list')" aria-pressed="false" style="flex:1;">🛒 Shopping</button>
             <button type="button" id="shopping-toggle-parcels" class="cal-main-tab" onclick="setShoppingView('parcels')" aria-pressed="false" style="flex:1;">📦 Parcels</button>
@@ -2740,7 +2761,7 @@ html[data-theme="dark"] #bucket-list-section textarea { background: var(--surfac
 
     <!-- Family Finances / Money -->
     <div id="view-monthlybudget" class="view fp-has-tabs">
-        <div class="calendar-main-tabs" role="tablist" aria-label="Family finances sections" style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px">
+        <div class="calendar-main-tabs" role="tablist" aria-label="Family finances sections">
             <button type="button" class="cal-main-tab finance-tab active" data-finance-tab="overview" onclick="setFinanceTab('overview',this)">Overview</button>
             <button type="button" class="cal-main-tab finance-tab" data-finance-tab="bills" onclick="setFinanceTab('bills',this)">Bills</button>
             <button type="button" class="cal-main-tab finance-tab" data-finance-tab="renewals" onclick="setFinanceTab('renewals',this)">Renewals</button>
@@ -2837,7 +2858,7 @@ html[data-theme="dark"] #bucket-list-section textarea { background: var(--surfac
 
     <!-- VIEW 6: To-Do & Tasks Hub -->
     <div id="view-familyhub" class="view fp-has-tabs">
-        <div class="calendar-main-tabs" role="group" aria-label="To-do lists and ideas" id="todo-main-tabs" style="display:flex;gap:4px;">
+        <div class="calendar-main-tabs" role="group" aria-label="To-do lists and ideas" id="todo-main-tabs">
             <button type="button" class="cal-main-tab active" id="todo-tab-todo" onclick="fpSetTodoTab('todo')" aria-pressed="true" style="flex:1;">📝 To-Do</button>
             <button type="button" class="cal-main-tab" id="todo-tab-private" onclick="fpSetTodoTab('private')" aria-pressed="false" style="flex:1;">🔒 Private</button>
             <button type="button" class="cal-main-tab" id="todo-tab-bucket" onclick="fpSetTodoTab('bucket')" aria-pressed="false" style="flex:1;">✨ Bucket</button>
@@ -2912,7 +2933,7 @@ html[data-theme="dark"] #bucket-list-section textarea { background: var(--surfac
 
     <!-- Dedicated Address Book page -->
     <div id="view-addressbook" class="view fp-has-tabs">
-        <div class="calendar-main-tabs" role="group" aria-label="Addresses and places view" style="display:flex;gap:8px;background:#e9f0ed;padding:5px;border-radius:14px;">
+        <div class="calendar-main-tabs" role="group" aria-label="Addresses and places view">
             <button type="button" id="address-toggle-addresses" class="cal-main-tab active" onclick="setAddressPlacesView('addresses')" aria-pressed="true" style="flex:1;">📇 Address book</button>
             <button type="button" id="address-toggle-places" class="cal-main-tab" onclick="setAddressPlacesView('places')" aria-pressed="false" style="flex:1;">📍 Places to visit</button>
         </div>
