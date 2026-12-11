@@ -2167,8 +2167,6 @@ section.card > .card-title:first-child:not(:only-child) { margin-bottom: 0; }
 /* ===== Bucket list (private) + 4-tab Shopping bar ===== */
 #view-shopping > .calendar-main-tabs { gap: 4px !important; }
 #view-shopping > .calendar-main-tabs .cal-main-tab { font-size: .72rem; padding-left: 2px; padding-right: 2px; white-space: nowrap; }
-#account-tabs { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-@media (min-width: 560px) { #account-tabs { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
 #bucket-list-section textarea { width: 100%; box-sizing: border-box; border: 1px solid #dce7e1; border-radius: 10px; padding: 9px 10px; font: inherit; background: #fff; color: var(--text); resize: vertical; }
 .bucket-filters { margin: 12px 0 6px; padding: 4px; }
 .bucket-list { display: flex; flex-direction: column; gap: 8px; margin-top: 8px; }
@@ -2842,6 +2840,7 @@ html[data-theme="dark"] #bucket-list-section textarea { background: var(--surfac
         <div class="calendar-main-tabs" role="group" aria-label="To-do lists and ideas" id="todo-main-tabs" style="display:flex;gap:4px;">
             <button type="button" class="cal-main-tab active" id="todo-tab-todo" onclick="fpSetTodoTab('todo')" aria-pressed="true" style="flex:1;">📝 To-Do</button>
             <button type="button" class="cal-main-tab" id="todo-tab-private" onclick="fpSetTodoTab('private')" aria-pressed="false" style="flex:1;">🔒 Private</button>
+            <button type="button" class="cal-main-tab" id="todo-tab-bucket" onclick="fpSetTodoTab('bucket')" aria-pressed="false" style="flex:1;">✨ Bucket</button>
             <button type="button" class="cal-main-tab" id="todo-tab-ideas" onclick="fpSetTodoTab('ideas')" aria-pressed="false" style="flex:1;">💡 Ideas</button>
         </div>
         <div class="calendar-main-tabs" role="group" aria-label="Tasks and family ideas" style="display:flex;gap:8px;background:#e9f0ed;padding:5px;border-radius:14px;">
@@ -2875,6 +2874,26 @@ html[data-theme="dark"] #bucket-list-section textarea { background: var(--surfac
             <div id="chores-list-container" class="chores-grid"></div>
         </section>
 
+        </div>
+        <div id="family-bucket-panel" style="display:none;">
+            <section class="compact-scoped-card" id="bucket-list-section">
+            <div class="todo-scoped-title"><span class="todo-heading-icon" aria-hidden="true">✨</span><span>My Bucket List</span></div>
+            <p class="tool-note bucket-privacy">🔒 Private to you. Only you can see or change these, even in Household view. Never shared.</p>
+            <form class="tool-form" onsubmit="fpBucketAdd(event)" autocomplete="off">
+                <label class="field-stack wide"><span>What do you want to do?</span><input id="bucket-title" required maxlength="120" placeholder="e.g. See the northern lights"></label>
+                <label class="field-stack"><span>Category</span><select id="bucket-category"></select></label>
+                <label class="field-stack"><span>Target date (optional)</span><input type="date" id="bucket-date"></label>
+                <label class="field-stack wide"><span>Notes (optional)</span><textarea id="bucket-notes" rows="2" maxlength="500" placeholder="Where, who with, ideas…"></textarea></label>
+                <button class="tool-btn wide" type="submit">Add to my bucket list</button>
+            </form>
+            <div class="calendar-main-tabs todo-scope-tabs bucket-filters" role="group" aria-label="Filter bucket list">
+                <button type="button" id="bucket-filter-open" class="cal-main-tab active" onclick="fpBucketSetFilter('open')" aria-pressed="true">To do</button>
+                <button type="button" id="bucket-filter-done" class="cal-main-tab" onclick="fpBucketSetFilter('done')" aria-pressed="false">Done</button>
+                <button type="button" id="bucket-filter-all" class="cal-main-tab" onclick="fpBucketSetFilter('all')" aria-pressed="false">All</button>
+            </div>
+            <div id="bucket-summary" class="tool-note" aria-live="polite"></div>
+            <div id="bucket-list-container" class="bucket-list"></div>
+        </section>
         </div>
         <div id="family-ideas-panel" style="display:none;">
             <section class="card"><div class="card-title">💡 Family Ideas</div><p class="tool-note">Save ideas before deciding: days out, restaurants, films, holidays or gifts.</p></section>
@@ -2935,7 +2954,6 @@ html[data-theme="dark"] #bucket-list-section textarea { background: var(--surfac
 <div class="calendar-main-tabs" role="tablist" aria-label="Account sections" id="account-tabs">
   <button type="button" class="cal-main-tab" role="tab" data-acct-tab="household" onclick="fpSetAccountTab('household')">🏡 Household <span id="acct-tab-badge" class="req-badge inline" hidden>0</span></button>
   <button type="button" class="cal-main-tab" role="tab" data-acct-tab="me" onclick="fpSetAccountTab('me')"><svg class="fp-person" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4.2"/><path d="M3.8 21c0-4.4 3.7-7.2 8.2-7.2s8.2 2.8 8.2 7.2z"/></svg> Me</button>
-  <button type="button" class="cal-main-tab" role="tab" data-acct-tab="bucket" onclick="fpSetAccountTab('bucket')">✨ Bucket list</button>
   <button type="button" class="cal-main-tab" role="tab" data-acct-tab="data" onclick="fpSetAccountTab('data')">⚙️ App & data</button>
 </div>
         <section class="tool-section" id="household-management-section" data-acct="household">
@@ -2990,25 +3008,7 @@ html[data-theme="dark"] #bucket-list-section textarea { background: var(--surfac
                 <p class="tool-note" id="profile-colour-status" aria-live="polite"></p>
             </div>
         </section>
-<section class="tool-section" id="bucket-list-section" data-acct="bucket">
-            <h3>✨ My bucket list</h3>
-            <p class="tool-note bucket-privacy">🔒 Private to you. Only you can see or change these. They are never shared with your household.</p>
-            <form class="tool-form" onsubmit="fpBucketAdd(event)" autocomplete="off">
-                <label class="field-stack wide"><span>What do you want to do?</span><input id="bucket-title" required maxlength="120" placeholder="e.g. See the northern lights"></label>
-                <label class="field-stack"><span>Category</span><select id="bucket-category"></select></label>
-                <label class="field-stack"><span>Target date (optional)</span><input type="date" id="bucket-date"></label>
-                <label class="field-stack wide"><span>Notes (optional)</span><textarea id="bucket-notes" rows="2" maxlength="500" placeholder="Where, who with, ideas…"></textarea></label>
-                <button class="tool-btn wide" type="submit">Add to my bucket list</button>
-            </form>
-            <div class="calendar-main-tabs todo-scope-tabs bucket-filters" role="group" aria-label="Filter bucket list">
-                <button type="button" id="bucket-filter-open" class="cal-main-tab active" onclick="fpBucketSetFilter('open')" aria-pressed="true">To do</button>
-                <button type="button" id="bucket-filter-done" class="cal-main-tab" onclick="fpBucketSetFilter('done')" aria-pressed="false">Done</button>
-                <button type="button" id="bucket-filter-all" class="cal-main-tab" onclick="fpBucketSetFilter('all')" aria-pressed="false">All</button>
-            </div>
-            <div id="bucket-summary" class="tool-note" aria-live="polite"></div>
-            <div id="bucket-list-container" class="bucket-list"></div>
-        </section>
-        <section class="tool-section" id="appearance-section" data-acct="me">
+<section class="tool-section" id="appearance-section" data-acct="me">
             <h3>🎨 Appearance</h3>
             <div class="calendar-main-tabs" role="group" aria-label="Theme">
                 <button type="button" class="cal-main-tab" data-theme-choice="light" onclick="fpSetTheme('light')">☀️ Light</button>
@@ -5356,13 +5356,15 @@ if('serviceWorker' in navigator && (location.protocol==='https:'||location.hostn
 ['auth-version-label','app-version-label'].forEach(id=>{const e=document.getElementById(id);if(e)e.textContent=`Version ${FP_VERSION} · build ${FP_BUILD}`;});
 function fpSetTodoTab(tab){
   if(tab==='ideas'){setFamilyHubView('ideas');}
+  else if(tab==='bucket'){setFamilyHubView('bucket');}
   else if(tab==='gift'){fpOpenGifts();}
   else{setFamilyHubView('tasks');setTodoScope(tab==='todo'?'family':tab);}
 }
 function fpSyncTodoTabs(){
   const ideas=document.getElementById('family-toggle-ideas')?.classList.contains('active');
+  const bucket=document.getElementById('family-bucket-panel')?.style.display==='block';
   const scope=['family','private'].find(k=>document.getElementById('todo-scope-'+k)?.classList.contains('active'))||'family';
-  const cur=ideas?'ideas':(scope==='family'?'todo':scope);
+  const cur=bucket?'bucket':ideas?'ideas':(scope==='family'?'todo':scope);
   document.querySelectorAll('#todo-main-tabs .cal-main-tab').forEach(b=>{const on=b.id==='todo-tab-'+cur;b.classList.toggle('active',on);b.setAttribute('aria-pressed',on?'true':'false');});
   const inner=document.getElementById('todo-scope-family')?.parentElement;if(inner)inner.style.display='none';
 }
@@ -5569,8 +5571,7 @@ window.fpSendLocalTest = fpSendLocalTest;
 window.fpSaveNotifSettings = fpSaveNotifSettings;
 
 function fpSetAccountTab(tab){
-  if(!['household','me','bucket','data'].includes(tab))tab='household';
-  if(tab==='bucket'){try{fpBucketRender();}catch(e){}}
+  if(!['household','me','data'].includes(tab))tab='household';
   if(tab==='me'){try{fpRenderNotifications();}catch(e){}}
   document.querySelectorAll('#view-account [data-acct]').forEach(el=>{el.style.display=el.dataset.acct===tab?'':'none';});
   document.querySelectorAll('#account-tabs [data-acct-tab]').forEach(b=>{const on=b.dataset.acctTab===tab;b.classList.toggle('active',on);b.setAttribute('aria-selected',on?'true':'false');});
@@ -6646,16 +6647,19 @@ function saveShopEdit(type, idx, newText) {
 }
 
 function setFamilyHubView(mode) {
-    const tasks = mode !== 'ideas';
-    document.getElementById('family-tasks-panel').style.display = tasks ? 'block' : 'none';
-    document.getElementById('family-ideas-panel').style.display = tasks ? 'none' : 'block';
+    if (!['tasks', 'ideas', 'bucket'].includes(mode)) mode = 'tasks';
+    document.getElementById('family-tasks-panel').style.display = mode === 'tasks' ? 'block' : 'none';
+    document.getElementById('family-ideas-panel').style.display = mode === 'ideas' ? 'block' : 'none';
+    const bucketPanel = document.getElementById('family-bucket-panel');
+    if (bucketPanel) bucketPanel.style.display = mode === 'bucket' ? 'block' : 'none';
     const taskBtn = document.getElementById('family-toggle-tasks');
     const ideasBtn = document.getElementById('family-toggle-ideas');
-    taskBtn.classList.toggle('active', tasks);
-    ideasBtn.classList.toggle('active', !tasks);
-    taskBtn.setAttribute('aria-pressed', String(tasks));
-    ideasBtn.setAttribute('aria-pressed', String(!tasks));
-    if (!tasks) renderEnhancementLists();
+    taskBtn.classList.toggle('active', mode === 'tasks');
+    ideasBtn.classList.toggle('active', mode === 'ideas');
+    taskBtn.setAttribute('aria-pressed', String(mode === 'tasks'));
+    ideasBtn.setAttribute('aria-pressed', String(mode === 'ideas'));
+    if (mode === 'ideas') renderEnhancementLists();
+    if (mode === 'bucket') fpBucketRender();
 }
 
 
