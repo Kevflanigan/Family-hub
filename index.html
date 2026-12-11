@@ -2071,6 +2071,18 @@ html[data-theme="dark"] #fp-update-banner { background:#2c6a78; }
 .places-map-head { display:flex; align-items:center; justify-content:space-between; gap:10px; }
 .places-map-head .tool-btn { min-height:40px; padding:0 14px; white-space:nowrap; }
 #places-map-wrap #places-map { height:260px; min-height:260px; }
+
+/* ---------------------------------------------------------------------------
+   Shared spacing for the five views that have a pill/tab bar under the header
+   (To-Do, Money, Shopping, Calendar, Places). Change the two tokens to adjust all five.
+   Visible gap header -> tabs = 15px spacer (body padding 76px minus 61px header) + --fp-tabs-gap-top.
+   Visible gap tabs -> first card = --fp-tabs-gap-bottom.
+   --------------------------------------------------------------------------- */
+:root { --fp-tabs-gap-top: 5px; --fp-tabs-gap-bottom: 10px; }
+.view.fp-has-tabs { padding-top: 0; }
+.view.fp-has-tabs > .calendar-main-tabs { margin-top: var(--fp-tabs-gap-top); margin-bottom: var(--fp-tabs-gap-bottom); }
+#view-calendar.fp-has-tabs > .calendar-main-tabs { margin-left: 10px; margin-right: 10px; }   /* Calendar keeps its slightly wider side inset */
+.view.fp-has-tabs > div > .tool-section:first-child { margin-top: 0; }                      /* Money panes and Calendar handover: their first card adds 12px of its own; remove it so the gap is the token */
 </style>
 </head>
 <body>
@@ -2139,7 +2151,7 @@ html[data-theme="dark"] #fp-update-banner { background:#2c6a78; }
           </form>
           <div class="auth-message" id="auth-message" role="status" aria-live="polite"></div>
           <button class="auth-secondary" type="button" onclick="window.fpShowChildGate()">Child joining a family?</button>
-          <p class="auth-small" id="auth-version-label">Version 2.53 · build 2026-12-10.2</p>
+          <p class="auth-small" id="auth-version-label">Version 2.54 · build 2026-12-11.3</p>
           <p class="auth-small">Each adult or family member has their own account. Signing in with Google skips the email check. If you use an email and password instead, verify your email first. Then create a household or join one with an invitation code.</p>
         </div>
 
@@ -2484,8 +2496,8 @@ html[data-theme="dark"] #fp-update-banner { background:#2c6a78; }
     </div>
 
     <!-- VIEW 1: Calendar -->
-    <div id="view-calendar" class="view" style="padding-left:0; padding-right:0;">
-        <div class="calendar-main-tabs" role="group" aria-label="Calendar view navigation" style="display:grid; grid-template-columns:repeat(3, minmax(0, 1fr)); gap:6px; margin:0 10px 14px 10px; background:#e9f0ed; padding:5px; border-radius:14px;">
+    <div id="view-calendar" class="view fp-has-tabs" style="padding-left:0; padding-right:0;">
+        <div class="calendar-main-tabs" role="group" aria-label="Calendar view navigation" style="display:grid; grid-template-columns:repeat(3, minmax(0, 1fr)); gap:6px; background:#e9f0ed; padding:5px; border-radius:14px;">
             <button type="button" id="cal-tab-handover" class="cal-main-tab" onclick="setCalendarPage('handover')">🤝 Handover</button>
             <button type="button" id="cal-tab-week" class="cal-main-tab active" onclick="setCalendarPage('week')">🗓️ Weekly</button>
             <button type="button" id="cal-tab-month" class="cal-main-tab" onclick="setCalendarPage('month')">📅 Monthly</button>
@@ -2531,8 +2543,8 @@ html[data-theme="dark"] #fp-update-banner { background:#2c6a78; }
     </div>
 
     <!-- VIEW 2: Shopping -->
-    <div id="view-shopping" class="view">
-        <div class="calendar-main-tabs" role="group" aria-label="Shopping view" style="display:flex;gap:8px;margin-bottom:14px;background:#e9f0ed;padding:5px;border-radius:14px;">
+    <div id="view-shopping" class="view fp-has-tabs">
+        <div class="calendar-main-tabs" role="group" aria-label="Shopping view" style="display:flex;gap:8px;background:#e9f0ed;padding:5px;border-radius:14px;">
             <button type="button" id="shopping-toggle-meals" class="cal-main-tab active" onclick="setShoppingView('meals')" aria-pressed="true" style="flex:1;">🍽️ Meals</button>
             <button type="button" id="shopping-toggle-list" class="cal-main-tab" onclick="setShoppingView('list')" aria-pressed="false" style="flex:1;">🛒 Shopping</button>
             <button type="button" id="shopping-toggle-parcels" class="cal-main-tab" onclick="setShoppingView('parcels')" aria-pressed="false" style="flex:1;">📦 Parcels</button>
@@ -2612,8 +2624,8 @@ html[data-theme="dark"] #fp-update-banner { background:#2c6a78; }
     </div>
 
     <!-- Family Finances / Money -->
-    <div id="view-monthlybudget" class="view">
-        <div class="calendar-main-tabs" role="tablist" aria-label="Family finances sections" style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:12px 0">
+    <div id="view-monthlybudget" class="view fp-has-tabs">
+        <div class="calendar-main-tabs" role="tablist" aria-label="Family finances sections" style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px">
             <button type="button" class="cal-main-tab finance-tab active" data-finance-tab="overview" onclick="setFinanceTab('overview',this)">Overview</button>
             <button type="button" class="cal-main-tab finance-tab" data-finance-tab="bills" onclick="setFinanceTab('bills',this)">Bills</button>
             <button type="button" class="cal-main-tab finance-tab" data-finance-tab="renewals" onclick="setFinanceTab('renewals',this)">Renewals</button>
@@ -2709,14 +2721,14 @@ html[data-theme="dark"] #fp-update-banner { background:#2c6a78; }
     </div>
 
     <!-- VIEW 6: To-Do & Tasks Hub -->
-    <div id="view-familyhub" class="view">
-        <div class="calendar-main-tabs" role="group" aria-label="To-do lists and ideas" id="todo-main-tabs" style="display:flex;gap:4px;margin:0 0 14px;">
+    <div id="view-familyhub" class="view fp-has-tabs">
+        <div class="calendar-main-tabs" role="group" aria-label="To-do lists and ideas" id="todo-main-tabs" style="display:flex;gap:4px;">
             <button type="button" class="cal-main-tab active" id="todo-tab-todo" onclick="fpSetTodoTab('todo')" aria-pressed="true" style="flex:1;">📝 To-Do</button>
             <button type="button" class="cal-main-tab" id="todo-tab-private" onclick="fpSetTodoTab('private')" aria-pressed="false" style="flex:1;">🔒 Private</button>
             <button type="button" class="cal-main-tab" id="todo-tab-gift" onclick="fpSetTodoTab('gift')" aria-pressed="false" style="flex:1;">🎁 Gifts</button>
             <button type="button" class="cal-main-tab" id="todo-tab-ideas" onclick="fpSetTodoTab('ideas')" aria-pressed="false" style="flex:1;">💡 Ideas</button>
         </div>
-        <div class="calendar-main-tabs" role="group" aria-label="Tasks and family ideas" style="display:flex;gap:8px;margin:0 0 14px;background:#e9f0ed;padding:5px;border-radius:14px;">
+        <div class="calendar-main-tabs" role="group" aria-label="Tasks and family ideas" style="display:flex;gap:8px;background:#e9f0ed;padding:5px;border-radius:14px;">
             <button type="button" id="family-toggle-tasks" class="cal-main-tab active" onclick="setFamilyHubView('tasks')" aria-pressed="true" style="flex:1;">📝 Tasks</button>
             <button type="button" id="family-toggle-ideas" class="cal-main-tab" onclick="setFamilyHubView('ideas')" aria-pressed="false" style="flex:1;">💡 Family ideas</button>
         </div>
@@ -2773,8 +2785,8 @@ html[data-theme="dark"] #fp-update-banner { background:#2c6a78; }
     </div>
 
     <!-- Dedicated Address Book page -->
-    <div id="view-addressbook" class="view">
-        <div class="calendar-main-tabs" role="group" aria-label="Addresses and places view" style="display:flex;gap:8px;margin:0 0 14px 0;background:#e9f0ed;padding:5px;border-radius:14px;">
+    <div id="view-addressbook" class="view fp-has-tabs">
+        <div class="calendar-main-tabs" role="group" aria-label="Addresses and places view" style="display:flex;gap:8px;background:#e9f0ed;padding:5px;border-radius:14px;">
             <button type="button" id="address-toggle-addresses" class="cal-main-tab active" onclick="setAddressPlacesView('addresses')" aria-pressed="true" style="flex:1;">📇 Address book</button>
             <button type="button" id="address-toggle-places" class="cal-main-tab" onclick="setAddressPlacesView('places')" aria-pressed="false" style="flex:1;">📍 Places to visit</button>
         </div>
@@ -2810,7 +2822,7 @@ html[data-theme="dark"] #fp-update-banner { background:#2c6a78; }
     <!-- Account page -->
     <div id="view-account" class="view">
         <section class="card acct-head">
-            <div class="acct-head-text"><div class="card-title">⚙️ Account</div><p class="tool-note" id="app-version-label">Version 2.53 · build 2026-12-10.2</p></div>
+            <div class="acct-head-text"><div class="card-title">⚙️ Account</div><p class="tool-note" id="app-version-label">Version 2.54 · build 2026-12-11.3</p></div>
             <button type="button" class="tool-btn secondary acct-signout" onclick="fpSignOut()">Sign out</button>
         </section>
 <div class="calendar-main-tabs" role="tablist" aria-label="Account sections" id="account-tabs">
@@ -4898,7 +4910,7 @@ async function fpApproveJoinRequest(uid,approve){
 }
 window.fpApproveJoinRequest=fpApproveJoinRequest;
 
-const FP_VERSION='2.53',FP_BUILD='2026-12-10.2';
+const FP_VERSION='2.54',FP_BUILD='2026-12-11.3';
 // ================= Problem log =================
 // Keeps the last 50 problems on this phone. Adults also send a short note (error text and screen name only,
 // never lists, names of entries or email addresses) so the household owner can see what is going wrong.
