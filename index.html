@@ -2336,7 +2336,7 @@ html[data-theme="dark"] #bucket-list-section textarea { background: var(--surfac
           </form>
           <div class="auth-message" id="auth-message" role="status" aria-live="polite"></div>
           <button class="auth-secondary" type="button" onclick="window.fpShowChildGate()">Child joining a family?</button>
-          <p class="auth-small" id="auth-version-label">Version 2.56 · build 2026-12-12.9</p>
+          <p class="auth-small" id="auth-version-label">Version 2.57 · build 2026-12-12.10</p>
           <p class="auth-small">Each adult or family member has their own account. Signing in with Google skips the email check. If you use an email and password instead, verify your email first. Then create a household or join one with an invitation code.</p>
         </div>
 
@@ -2938,7 +2938,7 @@ html[data-theme="dark"] #bucket-list-section textarea { background: var(--surfac
             <button type="button" id="family-toggle-ideas" class="cal-main-tab" onclick="setFamilyHubView('ideas')" aria-pressed="false" style="flex:1;">💡 Family ideas</button>
         </div>
         <div id="family-tasks-panel">
-        <section class="compact-scoped-card">
+        <section class="compact-scoped-card" id="todo-list-card">
             <div class="todo-scoped-title" id="todo-main-title"><span class="todo-heading-icon" aria-hidden="true">📝</span><span>To-Do List</span><button type="button" id="todo-clear-completed" class="tool-btn secondary todo-heading-clear" onclick="clearCompletedTodos()" disabled>Clear completed</button></div>
             <div class="calendar-main-tabs todo-scope-tabs" role="group" aria-label="To-do list views" style="margin:0 0 12px;padding:4px;">
                 <button type="button" id="todo-scope-family" class="cal-main-tab active" onclick="setTodoScope('family')" aria-pressed="true" style="flex:1;">To-Do</button>
@@ -2959,7 +2959,7 @@ html[data-theme="dark"] #bucket-list-section textarea { background: var(--surfac
                 <div id="todo-list-container" class="list-container todo-list-clean"></div>
             </div>
         </section>
-        <section id="todo-chores-panel" class="compact-scoped-card" style="margin-top:14px;">
+        <section id="todo-chores-panel" class="compact-scoped-card" style="margin-top:12px;">
             <div class="todo-scoped-title">⭐ Jobs to be done</div>
             <div id="chores-list-container" class="chores-grid"></div>
         </section>
@@ -3038,7 +3038,7 @@ html[data-theme="dark"] #bucket-list-section textarea { background: var(--surfac
     <!-- Account page -->
     <div id="view-account" class="view">
         <section class="card acct-head">
-            <div class="acct-head-text"><div class="card-title">⚙️ Account</div><p class="tool-note" id="app-version-label">Version 2.56 · build 2026-12-12.9</p></div>
+            <div class="acct-head-text"><div class="card-title">⚙️ Account</div><p class="tool-note" id="app-version-label">Version 2.57 · build 2026-12-12.10</p></div>
             <button type="button" class="tool-btn secondary acct-signout" onclick="fpSignOut()">Sign out</button>
         </section>
 <div class="calendar-main-tabs" role="tablist" aria-label="Account sections" id="account-tabs">
@@ -5131,7 +5131,7 @@ async function fpApproveJoinRequest(uid,approve){
 }
 window.fpApproveJoinRequest=fpApproveJoinRequest;
 
-const FP_VERSION='2.56',FP_BUILD='2026-12-12.9';
+const FP_VERSION='2.57',FP_BUILD='2026-12-12.10';
 // ================= Problem log =================
 // Keeps the last 50 problems on this phone. Adults also send a short note (error text and screen name only,
 // never lists, names of entries or email addresses) so the household owner can see what is going wrong.
@@ -5457,6 +5457,7 @@ function fpSyncTodoTabs(){
   const cur=bucket?'bucket':ideas?'ideas':(scope==='family'?'todo':scope);
   document.querySelectorAll('#todo-main-tabs .cal-main-tab').forEach(b=>{const on=b.id==='todo-tab-'+cur;b.classList.toggle('active',on);b.setAttribute('aria-pressed',on?'true':'false');});
   const inner=document.getElementById('todo-scope-family')?.parentElement;if(inner)inner.style.display='none';
+  const card=document.getElementById('todo-list-card');if(card)card.style.display=(scope==='family')?'none':'';
 }
 (function(){['setFamilyHubView','setTodoScope'].forEach(n=>{const f=window[n];window[n]=function(){const r=f.apply(this,arguments);fpSyncTodoTabs();return r;};});
   window.addEventListener('load',fpSyncTodoTabs);})();
@@ -8305,7 +8306,7 @@ function renderChores() {
     fpInitHoldEdit();
     const container = document.getElementById('chores-list-container');
     if (!container) return;
-    const addHtml = `<div class="compact-scoped-add-group" style="margin:4px 0 8px;"><input type="text" id="kid-name-input" class="compact-scoped-input" placeholder="Add a group (a person, room, colour…)" maxlength="40" enterkeyhint="done" onkeydown="if(event.key==='Enter') addKid()"><button class="compact-scoped-add-btn" onclick="addKid()" aria-label="Add group">+</button></div>`;
+    const addHtml = `<div class="compact-scoped-add-group" style="margin:4px 0 8px;"><input type="text" id="kid-name-input" class="compact-scoped-input" placeholder="New group name…" maxlength="40" enterkeyhint="done" onkeydown="if(event.key==='Enter') addKid()"><button class="compact-scoped-add-btn" onclick="addKid()" aria-label="Add group">+</button></div>`;
     const open = choreOpenSet();
     const groups = choresData.map((k, kIdx) => {
         const id = choreGroupId(k, kIdx);
