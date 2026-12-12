@@ -1893,6 +1893,15 @@ html[data-theme="dark"] .auth-user-line button{background:var(--surface-2)!impor
 .hero-chip.warn{color:#b3261e;border-color:rgba(179,38,30,.35);background:rgba(179,38,30,.07)}
 html[data-theme="dark"] .hero-chip{background:var(--surface-2)!important;border-color:var(--border)!important;color:var(--text)!important}
 html[data-theme="dark"] .hero-chip.warn{color:var(--danger-text)!important;background:rgba(255,154,143,.1)!important}
+.hero-chip,.hero-scope-btn{-webkit-tap-highlight-color:transparent;touch-action:manipulation;transition:transform .08s ease,background-color .12s ease}
+.hero-chip:active{transform:scale(.96);background:rgba(15,23,25,.08)}
+.hero-chip.warn:active{background:rgba(179,38,30,.16)}
+html[data-theme="dark"] .hero-chip:active{background:var(--border)!important}
+html[data-theme="dark"] .hero-chip.warn:active{background:rgba(255,154,143,.2)!important}
+.hero-chip:focus-visible{outline:2px solid var(--accent,#2f7d5b);outline-offset:2px}
+@keyframes fpFlash{0%{box-shadow:0 0 0 3px var(--accent,#2f7d5b)}100%{box-shadow:0 0 0 3px transparent}}
+.fp-flash{animation:fpFlash 1.4s ease-out}
+@media (prefers-reduced-motion:reduce){.fp-flash{animation:none}.hero-chip{transition:none}}
 .empty-line{padding:6px 2px;color:var(--muted);font-size:.95rem}
 .link-btn{background:none;border:0;padding:0;font:inherit;font-weight:800;color:var(--accent);text-decoration:underline;cursor:pointer}
 .qa-field{display:flex;flex-direction:column;gap:4px;flex:1;min-width:0;text-align:left;font-size:.75rem;font-weight:800;color:var(--muted)}
@@ -5535,7 +5544,7 @@ function fpSyncTodoTabs(){
   const cur=bucket?'bucket':ideas?'ideas':(scope==='family'?'todo':scope);
   document.querySelectorAll('#todo-main-tabs .cal-main-tab').forEach(b=>{const on=b.id==='todo-tab-'+cur;b.classList.toggle('active',on);b.setAttribute('aria-pressed',on?'true':'false');});
   const inner=document.getElementById('todo-scope-family')?.parentElement;if(inner)inner.style.display='none';
-  const card=document.getElementById('todo-list-card');if(card)card.style.display=(scope==='family')?'none':'';
+  const card=document.getElementById('todo-list-card');if(card)card.style.display='';
 }
 (function(){['setFamilyHubView','setTodoScope'].forEach(n=>{const f=window[n];window[n]=function(){const r=f.apply(this,arguments);fpSyncTodoTabs();return r;};});
   window.addEventListener('load',fpSyncTodoTabs);})();
@@ -6173,6 +6182,7 @@ function showView(viewId, navBtn) {
     if (viewId === 'todo' || viewId === 'familytools') viewId = 'familyhub';
     document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
     document.querySelectorAll('.bottom-nav .nav-item').forEach(btn => btn.classList.remove('active'));
+    if (viewId !== 'familyhub' && fpTodoFilter !== 'all') { fpTodoFilter = 'all'; renderTodos(); }
     document.getElementById(`view-${viewId}`).classList.add('active');
     document.getElementById('top-home-btn')?.classList.toggle('active', viewId === 'dashboard');
     if (viewId === 'dashboard') document.getElementById('nav-btn-home')?.classList.add('active');
@@ -6330,11 +6340,11 @@ function fpRenderHero() {
     const overdue = open.filter(t => t.date && t.date < today).length;
     const dayName = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'][now.getDay()], meal = mealsData.find(m => m.day === dayName);
     const chips = [
-        ['📅', events ? `${events} event${events > 1 ? 's' : ''} today` : 'No events today · add one', events ? "showView('calendar',document.getElementById('nav-btn-calendar'))" : 'toggleQuickAddModal()', ''],
-        ['✅', open.length ? `${open.length} to-do${open.length > 1 ? 's' : ''}` : 'No to-dos · add one', open.length ? "showView('familyhub',document.getElementById('nav-btn-todo'));setFamilyHubView('tasks')" : 'toggleQuickAddModal()', '']
+        ['📅', events ? `${events} event${events > 1 ? 's' : ''} today` : 'No events today · add one', events ? "fpPillGo('events')" : 'toggleQuickAddModal()', ''],
+        ['✅', open.length ? `${open.length} to-do${open.length > 1 ? 's' : ''}` : 'No to-dos · add one', open.length ? "fpPillGo('todos')" : 'toggleQuickAddModal()', '']
     ];
-    if (overdue) chips.push(['⚠️', `${overdue} overdue`, "showView('familyhub',document.getElementById('nav-btn-todo'));setFamilyHubView('tasks')", 'warn']);
-    chips.push(['🍽️', meal && meal.meal ? `Tonight: ${meal.meal}` : 'Dinner not planned · set it', 'fpPlanTonight()', '']);
+    if (overdue) chips.push(['⚠️', `${overdue} overdue`, "fpPillGo('overdue')", 'warn']);
+    chips.push(['🍽️', meal && meal.meal ? `Tonight: ${meal.meal}` : 'Dinner not planned · set it', "fpPillGo('meal')", '']);
     box.textContent = '';
     chips.forEach(([icon, text, action, cls]) => {
         const b = document.createElement('button'); b.type = 'button'; b.className = 'hero-chip ' + cls;
@@ -6349,6 +6359,47 @@ function fpRenderHero() {
     }
 }
 
+var fpTodoFilter = 'all';
+function fpFlash(el) {
+    if (!el) return;
+    el.classList.remove('fp-flash'); void el.offsetWidth; el.classList.add('fp-flash');
+    setTimeout(() => el.classList.remove('fp-flash'), 1600);
+}
+function fpSetTodoFilter(mode) { fpTodoFilter = mode === 'overdue' ? 'overdue' : 'all'; renderTodos(); }
+// Home pills: every pill lands on the screen where its items live. Scope (Household / Just me)
+// is applied by filterItem() inside each destination, so it matches the pill's count.
+function fpPillGo(kind) {
+    const today = fpIsoToday();
+    if (kind === 'events') {
+        currentWeekStart = getMonday(new Date());
+        showView('calendar', document.getElementById('nav-btn-calendar'));
+        setCalendarPage('week');
+        setTimeout(() => {
+            const card = document.querySelector(`#weekly-planner-grid [data-date="${today}"]`);
+            if (!card) return;
+            card.open = true; fpPlannerState[fpSafeId(today)] = true;
+            card.scrollIntoView({ block: 'start', behavior: 'smooth' }); fpFlash(card);
+        }, 60);
+    } else if (kind === 'todos' || kind === 'overdue') {
+        showView('familyhub', document.getElementById('nav-btn-todo'));
+        setFamilyHubView('tasks');
+        setTodoScope('family');
+        fpTodoFilter = kind === 'overdue' ? 'overdue' : 'all';
+        renderTodos();
+    } else if (kind === 'meal') {
+        const dayName = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'][new Date().getDay()];
+        showView('shopping', document.getElementById('nav-btn-shopping'));
+        setShoppingView('meals');
+        renderMeals();
+        setTimeout(() => {
+            const row = document.querySelector(`#meal-list-container [data-day="${dayName}"]`);
+            if (!row) return;
+            row.scrollIntoView({ block: 'center', behavior: 'smooth' }); fpFlash(row);
+            const input = row.querySelector('input');
+            if (input && !input.value) input.focus({ preventScroll: true });
+        }, 60);
+    }
+}
 async function fpPlanTonight() {
     const dayName = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'][new Date().getDay()];
     let entry = mealsData.find(m => m.day === dayName);
@@ -6663,7 +6714,7 @@ const cookName = fpDisplayAssignee(m.cook);
         const dayLabel = escapeToolText(m.day || 'Day');
         const mealValue = escapeToolText(m.meal || '');
         return `
-        <div class="meal-card-row cook-${cookKey}">
+        <div class="meal-card-row cook-${cookKey}" data-day="${dayLabel}">
             <div class="meal-card-inner">
                 <div class="meal-day-name">${dayLabel}</div>
                 <input type="text" class="meal-input-inline" placeholder="Add a meal..." aria-label="${dayLabel} meal" value="${mealValue}" onchange="mealsData[${idx}].meal = this.value; saveData(); renderDashboard(); renderWeeklyPlanner();">
@@ -8226,9 +8277,11 @@ function renderTodos() {
         updateClearCompletedButton();
         return;
     }
-    const shared = todosData.map((task, idx) => ({ task, idx })).filter(({ task }) => filterItem(task.who)).sort((a, b) => Number(!!a.task.done) - Number(!!b.task.done));
-    container.innerHTML = shared.length === 0
-        ? '<div class="list-empty" style="font-size:0.85rem;padding:0.8rem 0;">Nothing to do. Add the first task above.</div>'
+    const onlyOverdue = fpTodoFilter === 'overdue', todayIso = fpIsoToday();
+    const filterNote = onlyOverdue ? '<div class="tool-note" style="margin:0 0 8px;">Showing overdue only · <button type="button" class="link-btn" onclick="fpSetTodoFilter(\'all\')">Show all</button></div>' : '';
+    const shared = todosData.map((task, idx) => ({ task, idx })).filter(({ task }) => filterItem(task.who)).filter(({ task }) => !onlyOverdue || (!task.done && task.date && task.date < todayIso)).sort((a, b) => Number(!!a.task.done) - Number(!!b.task.done));
+    container.innerHTML = filterNote + (shared.length === 0
+        ? (onlyOverdue ? '<div class="list-empty" style="font-size:0.85rem;padding:0.8rem 0;">Nothing overdue.</div>' : '<div class="list-empty" style="font-size:0.85rem;padding:0.8rem 0;">Nothing to do. Add the first task above.</div>')
         : shared.map(({task:t, idx}) => {
             const displayWho = fpDisplayAssignee(t.who) || 'Family';
             return `
@@ -8242,7 +8295,7 @@ function renderTodos() {
                     </div>
                     ${t.isEditing ? '' : `<button type="button" class="todo-edit-btn" onclick="editTodoHold(${idx})" aria-label="Edit task: ${escapeToolText(t.text || 'task')}" title="Edit task">✏️</button>`}
                 </div>`;
-        }).join('');
+        }).join(''));
     updateClearCompletedButton();
 }
 function addWatchlistItem(type) {
@@ -8614,7 +8667,7 @@ const cookName = fpDisplayAssignee(mObj?.cook);
         const formattedDateStr = `${day} · ${d.getDate()} ${d.toLocaleDateString('en-GB', { month: 'short' })}`;
 
         return `
-            <details class="wp-day-card cook-border-${cookKey}" ${(fpPlannerState[key] ?? (key >= fpIsoToday())) ? 'open' : ''} ontoggle="fpPlannerState['${fpSafeId(key)}']=this.open">
+            <details class="wp-day-card cook-border-${cookKey}" data-date="${key}" ${(fpPlannerState[key] ?? (key >= fpIsoToday())) ? 'open' : ''} ontoggle="fpPlannerState['${fpSafeId(key)}']=this.open">
                 <summary class="wp-day-header"><span>${key === fpIsoToday() ? 'Today · ' : ''}${formattedDateStr}</span><span class="wp-day-count">${dayEvents.length ? dayEvents.length + (dayEvents.length > 1 ? ' events' : ' event') : ''}</span></summary>
                 
                 <div class="wp-section-title">Meals</div>
