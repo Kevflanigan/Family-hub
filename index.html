@@ -1898,6 +1898,34 @@ html[data-theme="dark"] .hero-chip.warn{color:var(--danger-text)!important;backg
 .hero-chip.warn:active{background:rgba(179,38,30,.16)}
 html[data-theme="dark"] .hero-chip:active{background:var(--border)!important}
 html[data-theme="dark"] .hero-chip.warn:active{background:rgba(255,154,143,.2)!important}
+/* Money: attribution (assigned to) */
+.fp-row-toggle{width:100%;font-family:inherit;text-align:left;cursor:pointer;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+.fp-row-toggle:active{filter:brightness(.97)}
+.fp-chev{display:inline-block;margin-left:6px;font-size:.8em;color:var(--muted);transition:transform .15s ease}
+.fp-row-toggle[aria-expanded="true"] .fp-chev{transform:rotate(90deg)}
+.fp-sub{margin:-2px 0 2px 10px;padding:4px 0 4px 10px;border-left:2px solid #2d6a6e;display:flex;flex-direction:column;gap:4px}
+.fp-sub[hidden]{display:none}
+.fp-sub-row{display:flex;justify-content:space-between;gap:8px;font-size:.85rem;font-weight:600;color:var(--text)}
+.fp-sub-row span:last-child{color:var(--muted);font-variant-numeric:tabular-nums}
+.fp-spend-by{background:#f7faf8;border:1px solid #e7eeea;border-radius:12px;padding:10px 12px}
+html[data-theme="dark"] .fp-spend-by{background:var(--surface-2,#1b2a2d);border-color:var(--border)}
+.fp-spend-by h4{margin:0 0 8px;font-size:.75rem;font-weight:800;letter-spacing:.02em;text-transform:uppercase;color:var(--muted)}
+.fp-sp-row{display:grid;grid-template-columns:minmax(84px,34%) 1fr auto;gap:8px;align-items:center;padding:5px 0}
+.fp-sp-name{display:flex;align-items:center;gap:7px;min-width:0;font-size:.85rem;font-weight:700;color:var(--text)}
+.fp-sp-name span:last-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.fp-badge{flex:0 0 auto;width:24px;height:24px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;background:#2d6a6e;color:#fff;font-size:.72rem;font-weight:800}
+.fp-sp-bar{height:8px;border-radius:999px;background:rgba(45,106,110,.18);overflow:hidden}
+.fp-sp-bar > div{height:100%;border-radius:999px;background:#e0a23a}
+.fp-sp-amt{font-size:.8rem;font-weight:700;color:var(--text);white-space:nowrap;font-variant-numeric:tabular-nums}
+.fp-link{display:inline-flex;align-items:center;min-height:44px;margin:2px 0 -6px;padding:0;background:none;border:0;font:inherit;font-size:.85rem;font-weight:800;color:var(--accent);cursor:pointer;-webkit-tap-highlight-color:transparent}
+.fp-link:active{opacity:.6}
+.fp-money-pills{display:flex;flex-wrap:nowrap;gap:6px;overflow-x:auto;margin:6px 0 10px;padding-bottom:2px;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+.fp-money-pills::-webkit-scrollbar{display:none}
+.fp-money-pill{flex:0 0 auto;min-height:36px;padding:6px 14px;border-radius:999px;border:1px solid var(--border,#dce8e2);background:var(--surface-2,#f7faf8);color:var(--muted);font:inherit;font-size:.8rem;font-weight:700;cursor:pointer;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+.fp-money-pill:active{transform:scale(.96)}
+.fp-money-pill.active{background:#2d6a6e;border-color:#2d6a6e;color:#fff}
+.fp-who{font-weight:700;color:var(--accent)}
+.fp-money-actions{display:flex;gap:4px}
 .hero-chip:focus-visible{outline:2px solid var(--accent,#2f7d5b);outline-offset:2px}
 @keyframes fpFlash{0%{box-shadow:0 0 0 3px var(--accent,#2f7d5b)}100%{box-shadow:0 0 0 3px transparent}}
 .fp-flash{animation:fpFlash 1.4s ease-out}
@@ -2940,14 +2968,16 @@ html[data-theme="dark"] .bottom-nav .nav-item:not(.active){color:var(--nav-inact
                         <span>Budget</span>
                         <span id="finance-overview-budget">£0.00</span>
                     </div>
-                    <div class="budget-row-item">
-                        <span>Regular Payments</span>
+                    <button type="button" id="finance-bills-toggle" class="budget-row-item fp-row-toggle" aria-expanded="false" aria-controls="finance-bills-breakdown" onclick="fpToggleBillsBreakdown()">
+                        <span>Regular Payments<span class="fp-chev" aria-hidden="true">▸</span></span>
                         <span id="finance-overview-bills">£0.00</span>
-                    </div>
+                    </button>
+                    <div id="finance-bills-breakdown" class="fp-sub" hidden></div>
                     <div class="budget-row-item">
                         <span>Spending so far</span>
                         <span id="finance-overview-spent">£0.00</span>
                     </div>
+                    <div id="finance-spend-by-person" class="fp-spend-by" aria-label="Spending by person"></div>
                     <div class="budget-row-item">
                         <span>Remaining spending</span>
                         <span id="finance-overview-remaining">£0.00</span>
@@ -2966,6 +2996,7 @@ html[data-theme="dark"] .bottom-nav .nav-item:not(.active){color:var(--nav-inact
                     <label class="field-stack"><span>Description</span><input id="unplanned-name" required placeholder="e.g. Shopping"></label>
                     <label class="field-stack"><span>Amount (£)</span><input id="unplanned-amount" type="number" inputmode="decimal" min="0" step="0.01" required placeholder="0.00"></label>
                     <label class="field-stack"><span>Purchase date</span><input id="unplanned-date" type="date" required></label>
+                    <label class="field-stack"><span>Spent by</span><select id="unplanned-assigned"><option value="Household">Household</option></select></label>
                     <button class="tool-btn wide" type="submit">Add spending entry</button>
                 </form>
                 <div id="unplanned-spending-list" class="tool-list" style="margin-top:12px;">
@@ -2989,9 +3020,11 @@ html[data-theme="dark"] .bottom-nav .nav-item:not(.active){color:var(--nav-inact
                     <input id="bill-amount" type="number" inputmode="decimal" min="0" step="0.01" required placeholder="Amount (£)">
                     <select id="bill-frequency"><option value="monthly">Monthly</option><option value="weekly">Weekly</option><option value="quarterly">Quarterly</option><option value="yearly">Yearly</option></select>
                     <label class="field-stack"><span>Next payment date</span><input id="bill-due" type="date"></label>
-                    <select id="bill-category"><option>Utilities</option><option>Mortgage / Rent</option><option>Insurance</option><option>Vehicle</option><option>Communications</option><option>Subscriptions</option><option>Other</option></select>
+                    <label class="field-stack"><span>Category</span><select id="bill-category"><option>Utilities</option><option>Mortgage / Rent</option><option>Insurance</option><option>Vehicle</option><option>Communications</option><option>Subscriptions</option><option>Other</option></select></label>
+                    <label class="field-stack"><span>Assigned to</span><select id="bill-assigned"><option value="Household">Household</option></select></label>
                     <button class="tool-btn wide" type="submit">Add bill or payment</button>
                 </form>
+                <div id="bills-filter-bar" class="fp-money-pills" role="group" aria-label="Filter bills by person"></div>
                 <div id="household-bills-list" class="tool-list"></div>
             </section>
         </div>
@@ -3005,8 +3038,10 @@ html[data-theme="dark"] .bottom-nav .nav-item:not(.active){color:var(--nav-inact
                     <input id="renewal-cost" type="number" inputmode="decimal" min="0" step="0.01" placeholder="Cost (£)">
                     <label class="field-stack"><span>Renewal date</span><input id="renewal-date" type="date" required></label>
                     <select id="renewal-frequency"><option>Yearly</option><option>Monthly</option><option>Other</option></select>
+                    <label class="field-stack wide"><span>Assigned to</span><select id="renewal-assigned"><option value="Household">Household</option></select></label>
                     <button class="tool-btn wide" type="submit">Add renewal</button>
                 </form>
+                <div id="renewals-filter-bar" class="fp-money-pills" role="group" aria-label="Filter renewals by person"></div>
                 <div id="renewals-list" class="tool-list"></div>
             </section>
         </div>
@@ -8740,7 +8775,7 @@ function addUnplannedSpend(e){
     const amount=Number(document.getElementById('unplanned-amount').value);
     const date=document.getElementById('unplanned-date').value;
     if(!name||!Number.isFinite(amount)||amount<=0||!date)return;
-    unplannedSpendingData.push({ id: crypto.randomUUID(), name, amount, date });
+    unplannedSpendingData.push({ id: crypto.randomUUID(), name, amount, date, assignedTo: (document.getElementById('unplanned-assigned')||{}).value || FP_HH });
     unplannedSpendingData.sort((a,b)=>a.date.localeCompare(b.date));
     saveData();
     e.target.reset();
@@ -8770,13 +8805,94 @@ function renderUnplannedSpending(){
             <div class="tool-row" style="align-items:center;">
                 <div>
                     <strong>${escapeToolText(item.name)}</strong>
-                    <small>${dateLabel(item.date)} · ${moneyGBP(item.amount)} <span style="color:var(--accent); font-weight:700;">(Running total: ${moneyGBP(runningTotal)})</span></small>
+                    <small>${dateLabel(item.date)} · ${moneyGBP(item.amount)} · <span class="fp-who">${escapeToolText(item.assignedTo&&fpMoneyKey(item.assignedTo)!==FP_HH?fpMoneyWhoLabel(item.assignedTo):'Shared')}</span> <span style="color:var(--accent); font-weight:700;">(Running total: ${moneyGBP(runningTotal)})</span></small>
                 </div>
-                <button onclick="deleteUnplannedSpend('${fpSafeId(item.id)}')">✕</button>
+                <div class="fp-money-actions">
+                    <button type="button" aria-label="Edit ${escapeToolText(item.name)}" title="Edit or tag member" onclick="openEditToolItem('unplanned',${unplannedSpendingData.indexOf(item)})">✏️</button>
+                    <button type="button" aria-label="Delete ${escapeToolText(item.name)}" onclick="deleteUnplannedSpend('${fpSafeId(item.id)}')">✕</button>
+                </div>
             </div>
         `;
     }).join('');
 }
+
+// ---- Money attribution: Household (default) or a household member ----
+const FP_HH = 'Household';
+var fpMoneyFilter = { bills: 'all', renewals: 'all' };
+function fpMoneyMembers() {
+    return (fpHouseholdMembers || []).map(m => ({ key: m.uid, label: fpMemberDisplayName(m), email: String(m.email || '').trim().toLowerCase(), colour: fpMemberNameColour(m.uid) }));
+}
+// Canonical key: "Household", a member uid, or the raw stored text when nobody matches (e.g. a removed member).
+// Records with no assignedTo count as Household.
+function fpMoneyKey(v) {
+    if (v === undefined || v === null || v === '') return FP_HH;
+    const t = String(v).trim().toLowerCase();
+    if (t === 'household' || t === 'family') return FP_HH;
+    const hit = fpMoneyMembers().find(m => m.key === v || m.email === t || m.label.toLowerCase() === t);
+    return hit ? hit.key : String(v);
+}
+function fpMoneyWhoLabel(v) {
+    const k = fpMoneyKey(v);
+    if (k === FP_HH) return 'Household';
+    const m = fpMoneyMembers().find(x => x.key === k);
+    if (m) return m.label;
+    return /^[A-Za-z][A-Za-z '.-]{0,23}$/.test(k) ? k : 'Former member';
+}
+function fpMoneyOptions() { return [[FP_HH, 'Household']].concat(fpMoneyMembers().map(m => [m.key, m.label])); }
+function fpMoneyFillSelects() {
+    const opts = fpMoneyOptions(), sig = JSON.stringify(opts);
+    ['bill-assigned', 'renewal-assigned', 'unplanned-assigned'].forEach(id => {
+        const sel = document.getElementById(id);
+        if (!sel || sel.dataset.sig === sig) return;
+        const prev = sel.value || FP_HH;
+        sel.innerHTML = '';
+        opts.forEach(([v, l]) => { const o = document.createElement('option'); o.value = v; o.textContent = l; sel.appendChild(o); });
+        sel.value = opts.some(o => o[0] === prev) ? prev : FP_HH;
+        sel.dataset.sig = sig;
+    });
+}
+function fpMoneyTotals(items, amountOf) {
+    const out = new Map();
+    items.forEach(i => { const k = fpMoneyKey(i.assignedTo); out.set(k, (out.get(k) || 0) + amountOf(i)); });
+    return out;
+}
+// Members first (in household order), then Household, then anyone who no longer matches a member.
+function fpMoneyRows(totals, householdLabel, keepZeroMembers) {
+    const members = fpMoneyMembers(), known = new Set([FP_HH, ...members.map(m => m.key)]);
+    const rows = members.map(m => ({ key: m.key, label: m.label, colour: m.colour, amt: totals.get(m.key) || 0 }));
+    const hh = { key: FP_HH, label: householdLabel, colour: '', amt: totals.get(FP_HH) || 0 };
+    let former = 0; totals.forEach((v, k) => { if (!known.has(k)) former += v; });
+    const extra = former > 0 ? [{ key: 'former', label: 'Former member', colour: '', amt: former }] : [];
+    return { rows: rows.concat([hh], extra), keepZeroMembers };
+}
+function fpMoneyBadge(label, colour) {
+    const st = colour ? ` style="background:${colour};color:#0f1c1e"` : '';
+    return `<span class="fp-badge" aria-hidden="true"${st}>${escapeToolText((label || '?').trim().charAt(0).toUpperCase())}</span>`;
+}
+function fpToggleBillsBreakdown() {
+    const btn = document.getElementById('finance-bills-toggle'), box = document.getElementById('finance-bills-breakdown');
+    if (!btn || !box) return;
+    const open = btn.getAttribute('aria-expanded') !== 'true';
+    btn.setAttribute('aria-expanded', String(open)); box.hidden = !open;
+}
+function fpMoneyGoAddSpend() {
+    const input = document.getElementById('unplanned-name');
+    if (!input) return;
+    input.scrollIntoView({ block: 'center', behavior: 'smooth' });
+    setTimeout(() => input.focus({ preventScroll: true }), 250);
+}
+function fpMoneySetFilter(kind, val) {
+    fpMoneyFilter[kind] = val;
+    if (kind === 'bills') renderBills(); else renderEnhancementLists();
+}
+function fpMoneyFilterBar(kind) {
+    const bar = document.getElementById(kind + '-filter-bar'); if (!bar) return;
+    const pills = [['all', 'All'], [FP_HH, 'Household']].concat(fpMoneyMembers().map(m => [m.key, m.label]));
+    if (!pills.some(x => x[0] === fpMoneyFilter[kind])) fpMoneyFilter[kind] = 'all';
+    const cur = fpMoneyFilter[kind];
+    bar.innerHTML = pills.map(([v, l]) => `<button type="button" class="fp-money-pill${v === cur ? ' active' : ''}" aria-pressed="${v === cur}" onclick="fpMoneySetFilter('${kind}','${fpSafeId(v)}')">${escapeToolText(l)}</button>`).join('');
+}
+function fpMoneyMatch(kind, item) { const f = fpMoneyFilter[kind]; return f === 'all' || fpMoneyKey(item.assignedTo) === f; }
 
 function renderFinanceOverview(){
     const billsTotal = householdBillsData.reduce((sum,b)=>sum+monthlyBillEquivalent(b),0);
@@ -8789,6 +8905,25 @@ function renderFinanceOverview(){
     put('finance-overview-bills',moneyGBP(billsTotal));
     put('finance-overview-spent',moneyGBP(totalSpent));
     put('finance-overview-remaining',moneyGBP(remaining));
+    fpMoneyFillSelects();
+    (function(){
+        // Regular Payments by assignee (same total as the row above)
+        const box=document.getElementById('finance-bills-breakdown'); if(box){
+            const t=fpMoneyTotals(householdBillsData,monthlyBillEquivalent);
+            const r=fpMoneyRows(t,'Household').rows.filter(x=>x.key===FP_HH||x.amt>0).sort((a,b)=>(b.key===FP_HH)-(a.key===FP_HH));
+            box.innerHTML=r.map(x=>`<div class="fp-sub-row"><span>${escapeToolText(x.label)}</span><span>${moneyGBP(x.amt)}</span></div>`).join('');
+        }
+        // Spending by person (variable spend only)
+        const sp=document.getElementById('finance-spend-by-person'); if(sp){
+            const t=fpMoneyTotals(unplannedSpendingData,i=>Number(i.amount)||0);
+            const r=fpMoneyRows(t,'Shared').rows;
+            sp.innerHTML='<h4>Spending by person</h4>'+r.map(x=>{
+                const pct=totalSpent>0?Math.round(x.amt/totalSpent*100):0;
+                const badge=x.key===FP_HH?'<span class="fp-badge" aria-hidden="true">👥</span>':fpMoneyBadge(x.label,x.colour);
+                return `<div class="fp-sp-row"><div class="fp-sp-name">${badge}<span>${escapeToolText(x.label)}</span></div><div class="fp-sp-bar" role="img" aria-label="${escapeToolText(x.label)} ${pct}% of spending"><div style="width:${pct}%"></div></div><div class="fp-sp-amt">${moneyGBP(x.amt)} • ${pct}%</div></div>`;
+            }).join('')+'<button type="button" class="fp-link" onclick="fpMoneyGoAddSpend()">+ Add spend / tag member</button>';
+        }
+    })();
     (function(){const wrap=document.getElementById('budget-progress'),bar=document.getElementById('finance-budget-bar'),cap=document.getElementById('finance-budget-caption');if(!wrap||!bar||!cap)return;
       const budget=Number(householdMonthlyBudget)||0;if(budget<=0){wrap.hidden=true;cap.hidden=true;return;}
       const used=Math.max(0,budget-Number(remaining)),pct=Math.min(100,Math.round(used/budget*100));
@@ -8809,25 +8944,30 @@ function renderFinanceOverview(){
 function renderBills(){
     const list=document.getElementById('household-bills-list');
     if(!list){renderFinanceOverview();return;}
-    const total=householdBillsData.reduce((sum,b)=>sum+monthlyBillEquivalent(b),0);
-    document.getElementById('bills-monthly-total').innerHTML=`${moneyGBP(total)} <span style="font-size:.75rem;font-weight:600">monthly equivalent</span>`;
-    list.innerHTML=householdBillsData.length?householdBillsData.map((b,i)=>`
+    fpMoneyFilterBar('bills');
+    const all=householdBillsData.reduce((sum,b)=>sum+monthlyBillEquivalent(b),0);
+    const f=fpMoneyFilter.bills;
+    const shown=householdBillsData.map((b,i)=>({b,i})).filter(x=>fpMoneyMatch('bills',x.b));
+    const total=shown.reduce((sum,x)=>sum+monthlyBillEquivalent(x.b),0);
+    const label=f==='all'?'monthly equivalent':`monthly equivalent · ${escapeToolText(fpMoneyWhoLabel(f))}`;
+    document.getElementById('bills-monthly-total').innerHTML=`${moneyGBP(total)} <span style="font-size:.75rem;font-weight:600">${label}</span>`+(f==='all'?'':` <span style="font-size:.75rem;font-weight:600;color:var(--muted)">(all bills ${moneyGBP(all)})</span>`);
+    list.innerHTML=householdBillsData.length===0?'<p class="tool-note">No household bills added yet.</p>':shown.length===0?'<p class="tool-note">No bills for this person yet.</p>':shown.map(({b,i})=>`
         <div class="tool-row">
             <div role="button" tabindex="0" title="Tap to edit" style="cursor:pointer" onclick="openEditToolItem('bills',${i})" onkeydown="if(event.key==='Enter'){openEditToolItem('bills',${i});}">
                 <strong>${escapeToolText(b.name)}</strong>
-                <small>${escapeToolText(b.category)} · ${moneyGBP(b.amount)} ${escapeToolText(b.frequency)} · Next: ${dateLabel(b.due)}</small>
+                <small>${escapeToolText(b.category)} · ${moneyGBP(b.amount)} ${escapeToolText(b.frequency)} · Next: ${dateLabel(b.due)} · <span class="fp-who">${escapeToolText(fpMoneyWhoLabel(b.assignedTo))}</span></small>
             </div>
             <div style="display:flex;gap:4px;">
                 <button type="button" aria-label="Edit ${escapeToolText(b.name)}" title="Edit" onclick="openEditToolItem('bills',${i})">✏️</button>
                 <button type="button" aria-label="Delete ${escapeToolText(b.name)}" onclick="deleteToolItem('bills',${i})">✕</button>
             </div>
         </div>
-    `).join(''):'<p class="tool-note">No household bills added yet.</p>';
+    `).join('');
     renderFinanceOverview();
 }
 
-function addHouseholdBill(e){e.preventDefault();const name=document.getElementById('bill-name').value.trim();const amount=Number(document.getElementById('bill-amount').value);if(!name||!Number.isFinite(amount)||amount<0)return;householdBillsData.push({id:crypto.randomUUID(),name,amount,frequency:document.getElementById('bill-frequency').value,due:document.getElementById('bill-due').value,category:document.getElementById('bill-category').value});saveData();e.target.reset();renderBills();showToast('Household bill added');}
-function addRenewal(e){e.preventDefault();renewalsData.push({id:crypto.randomUUID(),name:document.getElementById('renewal-name').value.trim(),cost:Number(document.getElementById('renewal-cost').value)||0,date:document.getElementById('renewal-date').value,frequency:document.getElementById('renewal-frequency').value});saveData();e.target.reset();renderEnhancementLists();showToast('Renewal added');}
+function addHouseholdBill(e){e.preventDefault();const name=document.getElementById('bill-name').value.trim();const amount=Number(document.getElementById('bill-amount').value);if(!name||!Number.isFinite(amount)||amount<0)return;householdBillsData.push({id:crypto.randomUUID(),name,amount,frequency:document.getElementById('bill-frequency').value,due:document.getElementById('bill-due').value,category:document.getElementById('bill-category').value,assignedTo:document.getElementById('bill-assigned').value||FP_HH});saveData();e.target.reset();renderBills();showToast('Household bill added');}
+function addRenewal(e){e.preventDefault();renewalsData.push({id:crypto.randomUUID(),name:document.getElementById('renewal-name').value.trim(),cost:Number(document.getElementById('renewal-cost').value)||0,date:document.getElementById('renewal-date').value,frequency:document.getElementById('renewal-frequency').value,assignedTo:document.getElementById('renewal-assigned').value||FP_HH});saveData();e.target.reset();renderEnhancementLists();showToast('Renewal added');}
 function addFamilyIdea(e){e.preventDefault();familyIdeasData.push({id:crypto.randomUUID(),name:document.getElementById('idea-name').value.trim(),category:document.getElementById('idea-category').value,notes:document.getElementById('idea-notes').value.trim(),createdAt:new Date().toISOString()});saveData();e.target.reset();renderEnhancementLists();showToast('Idea saved');}
 const FP_HO_ICON='<svg viewBox="0 0 24 24" width="1em" height="1em" fill="#111" aria-hidden="true" style="vertical-align:-0.15em"><circle cx="12" cy="8" r="4.5"/><path d="M3.5 21c0-4.7 3.8-8 8.5-8s8.5 3.3 8.5 8z"/></svg>';
 let fpHoSortDesc=false,fpHoLastId=null,fpHoAdding=false;
@@ -8874,12 +9014,19 @@ const FP_TOOL_EDIT={
     {k:'amount',label:'Amount (£)',type:'number',req:true},
     {k:'frequency',label:'How often',type:'select',options:[['monthly','Monthly'],['weekly','Weekly'],['quarterly','Quarterly'],['yearly','Yearly']]},
     {k:'due',label:'Next payment date',type:'date'},
-    {k:'category',label:'Category',type:'select',options:['Utilities','Mortgage / Rent','Insurance','Vehicle','Communications','Subscriptions','Other']}]},
+    {k:'category',label:'Category',type:'select',options:['Utilities','Mortgage / Rent','Insurance','Vehicle','Communications','Subscriptions','Other']},
+    {k:'assignedTo',label:'Assigned to',type:'select',options:()=>fpMoneyOptions()}]},
   renewals:{title:'Edit renewal',arr:()=>renewalsData,after:()=>renderEnhancementLists(),fields:[
     {k:'name',label:'Renewal name',type:'text',req:true,max:100},
     {k:'cost',label:'Cost (£)',type:'number'},
     {k:'date',label:'Renewal date',type:'date',req:true},
-    {k:'frequency',label:'How often',type:'select',options:['Yearly','Monthly','Other']}]},
+    {k:'frequency',label:'How often',type:'select',options:['Yearly','Monthly','Other']},
+    {k:'assignedTo',label:'Assigned to',type:'select',options:()=>fpMoneyOptions()}]},
+  unplanned:{title:'Edit spending entry',arr:()=>unplannedSpendingData,after:()=>{unplannedSpendingData.sort((a,b)=>String(a.date).localeCompare(String(b.date)));renderUnplannedSpending();renderFinanceOverview();},fields:[
+    {k:'name',label:'Description',type:'text',req:true,max:100},
+    {k:'amount',label:'Amount (£)',type:'number',req:true},
+    {k:'date',label:'Purchase date',type:'date',req:true},
+    {k:'assignedTo',label:'Spent by',type:'select',options:()=>fpMoneyOptions()}]},
   ideas:{title:'Edit idea',arr:()=>familyIdeasData,after:()=>renderEnhancementLists(),fields:[
     {k:'name',label:'Idea',type:'text',req:true,max:150},
     {k:'category',label:'Type',type:'select',options:['Day out','Restaurant','Holiday','Film / TV','Gift','Buy','Other']},
@@ -8912,9 +9059,9 @@ function openEditToolItem(type,i){
     let el;
     if(f.type==='select'||f.type==='person'){
       el=document.createElement('select');el.className='form-select input-full';
-      let opts=f.type==='person'?fpAssignmentOptions().map(v=>[v,v==='family'?'Family (everyone)':fpDisplayAssignee(v)]):f.options.map(o=>Array.isArray(o)?o:[o,o]);
-      const cur=item[f.k];
-      if(cur!==undefined&&cur!==''&&!opts.some(o=>o[0]===cur))opts=opts.concat([[cur,f.type==='person'?(String(cur).startsWith('ho:')?String(cur).slice(3):(fpDisplayAssignee(cur)||String(cur))):String(cur)]]);
+      let opts=f.type==='person'?fpAssignmentOptions().map(v=>[v,v==='family'?'Family (everyone)':fpDisplayAssignee(v)]):(typeof f.options==='function'?f.options():f.options).map(o=>Array.isArray(o)?o:[o,o]);
+      const cur=f.k==='assignedTo'?fpMoneyKey(item.assignedTo):item[f.k];
+      if(cur!==undefined&&cur!==''&&!opts.some(o=>o[0]===cur))opts=opts.concat([[cur,f.type==='person'?(String(cur).startsWith('ho:')?String(cur).slice(3):(fpDisplayAssignee(cur)||String(cur))):(f.k==='assignedTo'?fpMoneyWhoLabel(cur):String(cur))]]);
       opts.forEach(([v,l])=>{const o=document.createElement('option');o.value=v;o.textContent=l;el.appendChild(o);});
       el.value=cur!==undefined&&cur!==''?cur:opts[0][0];
     }else if(f.type==='textarea'){
@@ -8949,6 +9096,7 @@ function fpSaveEditedToolItem(e){
       else{v=Number(v);if(!Number.isFinite(v)||v<0){showToast('Please enter a valid '+f.label);return false;}}
     }
     if(f.req&&(v===''||v===null)){showToast('Please complete '+f.label);return false;}
+    if(f.k==='assignedTo'&&item.assignedTo===undefined&&v===FP_HH)continue;
     values[f.k]=v;
   }
   const before=JSON.parse(JSON.stringify(item));
@@ -8965,7 +9113,7 @@ function fpSaveEditedToolItem(e){
   return false;
 }
 function deleteToolItem(type,i){const get=()=>({bills:householdBillsData,renewals:renewalsData,ideas:familyIdeasData,handover:handoverData,occasions:occasionsData})[type];if(!get())return;fpUndoRemove(get,i,()=>{renderBills();renderEnhancementLists();},'Entry deleted');}
-function renderSimpleToolList(id,items,formatter,type,empty){const el=document.getElementById(id);if(!el)return;el.innerHTML=items.length?items.map((item,i)=>`<div class="tool-row"><div role="button" tabindex="0" title="Tap to edit" style="cursor:pointer" onclick="openEditToolItem('${type}',${i})" onkeydown="if(event.key==='Enter'){openEditToolItem('${type}',${i});}">${formatter(item)}</div><div style="display:flex;gap:4px;"><button type="button" aria-label="Edit entry" title="Edit" onclick="openEditToolItem('${type}',${i})">✏️</button><button type="button" aria-label="Delete entry" onclick="deleteToolItem('${type}',${i})">✕</button></div></div>`).join(''):`<p class="tool-note">${empty}</p>`;}
+function renderSimpleToolList(id,items,formatter,type,empty,indices){const el=document.getElementById(id);if(!el)return;el.innerHTML=items.length?items.map((item,k)=>{const i=indices?indices[k]:k;return `<div class="tool-row"><div role="button" tabindex="0" title="Tap to edit" style="cursor:pointer" onclick="openEditToolItem('${type}',${i})" onkeydown="if(event.key==='Enter'){openEditToolItem('${type}',${i});}">${formatter(item)}</div><div style="display:flex;gap:4px;"><button type="button" aria-label="Edit entry" title="Edit" onclick="openEditToolItem('${type}',${i})">✏️</button><button type="button" aria-label="Delete entry" onclick="deleteToolItem('${type}',${i})">✕</button></div></div>`}).join(''):`<p class="tool-note">${empty}</p>`;}
 function addAddressBookEntry(e){e.preventDefault();const name=document.getElementById('address-book-name').value.trim(),address=document.getElementById('address-book-address').value.trim(),postcode=document.getElementById('address-book-postcode').value.trim();if(!name||!address||!postcode)return;addressBookData.push({id:crypto.randomUUID(),name,address,postcode});saveData();e.target.reset();renderAddressBook();showToast('Address saved');}
 let fpEditingAddressId = null;
 function editAddressBookEntry(i){
@@ -9005,7 +9153,7 @@ function fpSaveEditedAddress(e){
 }
 function deleteAddressBookEntry(i){fpUndoRemove(()=>addressBookData,i,renderAddressBook,'Address deleted');}
 function renderAddressBook(){const list=document.getElementById('address-book-list');if(!list)return;list.innerHTML=addressBookData.length?addressBookData.map((entry,i)=>`<div class="tool-row"><div role="button" tabindex="0" title="Tap to edit" onclick="editAddressBookEntry(${i})" onkeydown="if(event.key==='Enter'){editAddressBookEntry(${i});}" style="cursor:pointer"><strong>${escapeToolText(entry.name)}</strong><small>${escapeToolText(entry.address)}<br>${escapeToolText(entry.postcode)}</small></div><div style="display:flex;gap:6px;flex-shrink:0"><button type="button" onclick="editAddressBookEntry(${i})">Edit</button><button type="button" onclick="deleteAddressBookEntry(${i})">✕</button></div></div>`).join(''):'<p class="tool-note">No saved addresses yet. Add your first key address above.</p>'; }
-function renderEnhancementLists(){renderSimpleToolList('renewals-list',renewalsData,x=>`<strong>${escapeToolText(x.name)}</strong><small>${moneyGBP(x.cost)} · ${escapeToolText(x.frequency)} · Renewal: ${dateLabel(x.date)}</small>`,'renewals','No renewals tracked yet.');renderSimpleToolList('family-ideas-list',familyIdeasData,x=>`<strong>${escapeToolText(x.name)}</strong><small>${escapeToolText(x.category)}${x.notes?' · '+escapeToolText(x.notes):''}</small>`,'ideas','Your saved family ideas will appear here.');renderHandoverList();renderSimpleToolList('family-occasions-list',occasionsData,x=>`<strong>${escapeToolText(x.name)}</strong><small>${dateLabel(x.date)}${x.notes?' · '+escapeToolText(x.notes):''}</small>`,'occasions','No occasions added yet.');renderAddressBook();renderFinanceOverview();}
+function renderEnhancementLists(){fpMoneyFilterBar('renewals');{const idx=[];const sh=renewalsData.filter((x,i)=>{const ok=fpMoneyMatch('renewals',x);if(ok)idx.push(i);return ok;});renderSimpleToolList('renewals-list',sh,x=>`<strong>${escapeToolText(x.name)}</strong><small>${moneyGBP(x.cost)} · ${escapeToolText(x.frequency)} · Renewal: ${dateLabel(x.date)} · <span class="fp-who">${escapeToolText(fpMoneyWhoLabel(x.assignedTo))}</span></small>`,'renewals',renewalsData.length?'No renewals for this person yet.':'No renewals tracked yet.',idx);}renderSimpleToolList('family-ideas-list',familyIdeasData,x=>`<strong>${escapeToolText(x.name)}</strong><small>${escapeToolText(x.category)}${x.notes?' · '+escapeToolText(x.notes):''}</small>`,'ideas','Your saved family ideas will appear here.');renderHandoverList();renderSimpleToolList('family-occasions-list',occasionsData,x=>`<strong>${escapeToolText(x.name)}</strong><small>${dateLabel(x.date)}${x.notes?' · '+escapeToolText(x.notes):''}</small>`,'occasions','No occasions added yet.');renderAddressBook();renderFinanceOverview();}
 function renderFamilyTools(){renderWeeklyPlanner();renderBills();renderEnhancementLists();}
 
 function exportFamilyPlanData(){const keys=Object.keys(localStorage).filter(k=>k.startsWith('fam_')).sort();const payload={app:'Family Plan',formatVersion:2,exportedAt:new Date().toISOString(),data:{}};keys.forEach(k=>{const raw=localStorage.getItem(k);if(raw!==null){try{payload.data[k]=JSON.parse(raw)}catch{payload.data[k]=raw}}});const addressCount=Array.isArray(payload.data.fam_address_book)?payload.data.fam_address_book.length:0;const blob=new Blob([JSON.stringify(payload,null,2)],{type:'application/json'});const url=URL.createObjectURL(blob);const a=document.getElementById('a');a.href=url;a.download=`family-plan-backup-${fpIsoToday()}.json`;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);document.getElementById('backup-status').textContent=`Backup exported: ${keys.length} data/settings items, including ${addressCount} saved address(es). Keep this file somewhere safe.`}
