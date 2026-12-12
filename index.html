@@ -1127,31 +1127,47 @@ html[data-theme="dark"] .who-unassigned { color:#9db0b0; }
 .tool-row small{display:block;color:var(--muted);font-size:0.75rem}
 .tool-row button{border:0;background:transparent;color:var(--muted);font-weight:800;padding:4px 6px;cursor:pointer}
 
-/* Family handover */
-.ho-chips{display:flex;flex-wrap:wrap;gap:8px}
-.ho-chip{border:0;border-radius:999px;padding:9px 13px;background:#eef2f1;color:#46625f;font-weight:700;font-size:0.85rem;cursor:pointer;transition:transform .12s,background .2s}
+/* Family handover (compact) */
+#calendar-handover-panel .tool-section{padding:14px}
+#calendar-handover-panel .tool-section h3{font-size:1rem;margin-bottom:8px}
+.tool-form.ho-form{gap:10px;margin:0}
+.ho-row1{display:flex;align-items:center;gap:8px;min-width:0}
+.ho-date{position:relative;flex:0 0 auto;display:flex;align-items:center;gap:4px;height:36px;padding:0 10px;border:1px solid #dce6e1;border-radius:12px;background:#fbfdfb;font-size:0.8rem;font-weight:700;color:var(--text);white-space:nowrap}
+.tool-form.ho-form .ho-date input{position:absolute;inset:0;width:100%;height:100%;opacity:0;padding:0;border:0}
+.ho-scroll{display:flex;flex-wrap:nowrap;gap:6px;flex:1;min-width:0;overflow-x:auto;scrollbar-width:none}
+.ho-scroll::-webkit-scrollbar{display:none}
+.ho-types{display:flex;gap:6px}
+.ho-chip{flex:0 0 auto;white-space:nowrap;border:0;border-radius:999px;padding:6px 10px;background:#eef2f1;color:#46625f;font-weight:700;font-size:0.75rem;cursor:pointer;transition:transform .12s,background .2s}
+.ho-types .ho-chip{flex:1 1 auto;padding:6px 4px;text-align:center}
 .ho-chip:active{transform:scale(.95)}
 .ho-chip.on{background:var(--accent);color:#fff}
-.ho-relay-form{display:flex;align-items:stretch;gap:6px}
-.ho-relay-box{flex:1;min-width:0;display:flex;flex-direction:column;gap:6px;padding:8px;border:1px solid #dce6e1;border-radius:14px;background:#f7faf8}
-.ho-relay-box small{font-size:0.7rem;font-weight:700;color:var(--muted)}
-.ho-arrow{align-self:center;color:var(--accent);font-weight:800}
-.ho-list-head{display:flex;align-items:center;justify-content:space-between;margin-top:18px}
-.ho-list-head h3{margin:0}
-.ho-sort{border:1px solid #dce6e1;background:#fff;border-radius:999px;width:36px;height:36px;color:var(--accent);font-size:1rem;cursor:pointer}
-.ho-card{background:#fff;border:1px solid #e7eeea;border-radius:16px;padding:13px;box-shadow:var(--shadow-soft);transition:opacity .25s,transform .25s}
+.ho-relay-form{display:grid;grid-template-columns:1fr auto 1fr;align-items:end;gap:6px}
+.ho-side{display:flex;flex-direction:column;gap:3px;min-width:0}
+.ho-side small{font-size:0.7rem;font-weight:700;color:var(--muted)}
+.ho-pair{display:flex;gap:4px;min-width:0}
+.tool-form.ho-form .ho-pair select{flex:1 1 0;min-width:0;height:36px;padding:0 6px;font-size:0.75rem;border-radius:10px}
+.tool-form.ho-form .ho-pair input{flex:0 0 62px;width:62px;height:36px;padding:0 4px;font-size:0.75rem;border-radius:10px}
+.ho-pair input::-webkit-calendar-picker-indicator{display:none}
+.ho-relay-form>.ho-arrow{margin-bottom:8px}
+.ho-arrow{color:var(--accent);font-weight:800}
+.tool-form.ho-form input.ho-note-in{height:40px;padding:0 12px;font-size:0.875rem;border-radius:12px}
+.tool-form.ho-form .tool-btn{height:40px;padding:0;font-size:0.875rem;font-weight:700;border-radius:12px}
+.ho-list-head{display:flex;align-items:center;justify-content:space-between;margin-top:16px}
+.ho-list-head h3{margin:0!important}
+.ho-sort{border:1px solid #dce6e1;background:#fff;border-radius:999px;width:32px;height:32px;color:var(--accent);font-size:0.95rem;cursor:pointer}
+.ho-card{background:#fff;border:1px solid #e7eeea;border-radius:12px;padding:12px;box-shadow:var(--shadow-soft);transition:opacity .25s,transform .25s}
 .ho-card.ho-out{opacity:0;transform:translateX(24px) scale(.97)}
 .ho-card.ho-new{animation:hoIn .4s ease-out}
 @keyframes hoIn{from{opacity:0;transform:translateY(-10px) scale(.97)}to{opacity:1;transform:none}}
-.ho-top{display:flex;justify-content:space-between;align-items:flex-start;gap:8px}
-.ho-tags{display:flex;flex-wrap:wrap;gap:6px}
-.ho-tag{font-size:0.75rem;font-weight:700;padding:5px 10px;border-radius:999px;background:#eef2f1;color:#35504d}
+.ho-top{display:flex;justify-content:space-between;align-items:center;gap:6px}
+.ho-tags{display:flex;flex-wrap:wrap;gap:4px;min-width:0}
+.ho-tag{font-size:0.72rem;font-weight:700;padding:2px 8px;border-radius:999px;background:#eef2f1;color:#35504d;white-space:nowrap}
 .ho-tag.who{background:#fff1d6;color:#7a5200}
 .ho-tag.type{background:#e3f1f3;color:var(--accent)}
-.ho-acts{display:flex;gap:2px;flex-shrink:0}
-.ho-acts button{border:0;background:transparent;padding:6px 8px;border-radius:999px;cursor:pointer;color:var(--muted);font-weight:800}
-.ho-relay{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;margin-top:10px;padding:10px 12px;border-radius:12px;background:#edf5f4;font-size:0.85rem;font-weight:700;color:#23423f}
-.ho-note{margin:10px 0 0;font-size:0.88rem;line-height:1.45;color:var(--text)}
+.ho-acts{display:flex;flex-shrink:0}
+.ho-acts button{border:0;background:transparent;padding:4px 6px;border-radius:999px;cursor:pointer;color:var(--muted);font-weight:800;font-size:0.85rem}
+.ho-relay{display:flex;flex-wrap:nowrap;align-items:center;gap:6px;margin-top:8px;padding:6px 10px;border-radius:8px;background:#f1f4f3;font-size:0.75rem;font-weight:600;color:#23423f;white-space:nowrap}
+.ho-note{margin:6px 0 0;font-size:0.875rem;line-height:1.4;color:var(--text)}
 @media (prefers-reduced-motion:reduce){.ho-card,.ho-card.ho-new{animation:none;transition:none}}
 
 /* Weekly planner: clear day cards with a two-column activity grid inside each day. */
@@ -2657,26 +2673,23 @@ html[data-theme="dark"] #bucket-list-section textarea { background: var(--surfac
         <div id="calendar-handover-panel" style="display:none; padding: 0 10px;">
             <section class="tool-section">
                 <h3>Family handover 🔁</h3>
-                <p class="tool-note">Coordinate handovers, pickups, and who is taking over for who.</p>
                 <form class="tool-form ho-form" onsubmit="saveHandover(event)">
-                    <label class="field-stack wide"><span>Date</span><input id="handover-date" type="date" required></label>
-                    <div class="field-stack wide"><span>Who is it for?</span>
+                    <div class="ho-row1 wide">
+                        <label class="ho-date"><span id="handover-date-label">Date</span><span aria-hidden="true">▾</span><input id="handover-date" type="date" required aria-label="Date" oninput="fpHoDateLabel()"></label>
                         <select id="handover-person" style="display:none" aria-hidden="true" tabindex="-1"></select>
-                        <div id="handover-who-chips" class="ho-chips"></div>
+                        <div id="handover-who-chips" class="ho-scroll" role="group" aria-label="For"></div>
                     </div>
-                    <div class="field-stack wide"><span>What type?</span>
+                    <div class="wide">
                         <input id="handover-type" type="hidden" value="pickup">
-                        <div id="handover-type-chips" class="ho-chips"></div>
+                        <div id="handover-type-chips" class="ho-types" role="group" aria-label="What type?"></div>
                     </div>
-                    <div class="field-stack wide"><span>Who starts &amp; who takes over?</span>
-                        <div class="ho-relay-form">
-                            <div class="ho-relay-box"><small>Starts with</small><select id="handover-from" aria-label="Starts with"></select><input id="handover-from-time" type="time" value="16:00" aria-label="Start time"></div>
-                            <span class="ho-arrow" aria-hidden="true">➔</span>
-                            <div class="ho-relay-box"><small>Takes over</small><select id="handover-to" aria-label="Takes over"></select><input id="handover-to-time" type="time" value="18:00" aria-label="Takeover time"></div>
-                        </div>
+                    <div class="ho-relay-form wide">
+                        <div class="ho-side"><small>Starts:</small><div class="ho-pair"><select id="handover-from" aria-label="Starts with"></select><input id="handover-from-time" type="time" value="16:00" aria-label="Start time"></div></div>
+                        <span class="ho-arrow" aria-hidden="true">→</span>
+                        <div class="ho-side"><small>Takes over:</small><div class="ho-pair"><select id="handover-to" aria-label="Takes over"></select><input id="handover-to-time" type="time" value="18:00" aria-label="Takeover time"></div></div>
                     </div>
-                    <label class="field-stack wide"><span>Details / Note</span><textarea id="handover-notes" required placeholder="e.g. Drop off at swimming practice, pick up at 6:00 PM. Pack towel &amp; goggles."></textarea></label>
-                    <button class="tool-btn wide" type="submit">+ Add handover note</button>
+                    <input id="handover-notes" class="ho-note-in wide" type="text" required maxlength="1000" placeholder="Drop off 10am, pick up 6pm. Dinner prepped." aria-label="Details / Note" autocomplete="off">
+                    <button class="tool-btn wide" type="submit">+ Add handover</button>
                 </form>
                 <div class="ho-list-head"><h3>Upcoming handovers (<span id="handover-count">0</span>)</h3><button type="button" class="ho-sort" aria-label="Reverse order" title="Reverse order" onclick="fpHoSortDesc=!fpHoSortDesc;renderHandoverList()">⇅</button></div>
                 <div id="handover-list" class="tool-list"></div>
@@ -8672,12 +8685,14 @@ function addRenewal(e){e.preventDefault();renewalsData.push({id:crypto.randomUUI
 function addFamilyIdea(e){e.preventDefault();familyIdeasData.push({id:crypto.randomUUID(),name:document.getElementById('idea-name').value.trim(),category:document.getElementById('idea-category').value,notes:document.getElementById('idea-notes').value.trim(),createdAt:new Date().toISOString()});saveData();e.target.reset();renderEnhancementLists();showToast('Idea saved');}
 const FP_HO_ICON='<svg viewBox="0 0 24 24" width="1em" height="1em" fill="#111" aria-hidden="true" style="vertical-align:-0.15em"><circle cx="12" cy="8" r="4.5"/><path d="M3.5 21c0-4.7 3.8-8 8.5-8s8.5 3.3 8.5 8z"/></svg>';
 let fpHoSortDesc=false,fpHoLastId=null;
-const FP_HO_TYPES=[['pickup','🚗','Pickup & Drop-off'],['activity','🏊','Activity'],['dinner','🍽️','Dinner'],['note','📝','Note']];
+const FP_HO_TYPES=[['pickup','🚗','Pickup'],['activity','🏊','Activity'],['dinner','🍽️','Dinner'],['note','📝','Note']];
 function fpHoName(v){return v==='family'?'Family':(fpDisplayAssignee(v)||String(v||''));}
 function fpHoTime(t){if(!t)return '';const [h,m]=t.split(':').map(Number);return ((h+11)%12+1)+':'+String(m).padStart(2,'0')+' '+(h>=12?'PM':'AM');}
 function fpHoDate(v){if(!v)return 'Date not set';return new Date(v+'T12:00:00').toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short'}).replace(/^(\w+)\s/,'$1, ');}
 function fpHoFill(id,fallbackIndex){const sel=document.getElementById('handover-person'),el=document.getElementById(id);if(!sel||!el)return;const prev=el.value;let opts=Array.from(sel.options).filter(o=>o.value!=='family');if(!opts.length)opts=Array.from(sel.options);el.innerHTML=opts.map(o=>`<option value="${escapeToolText(o.value)}">${escapeToolText(o.textContent)}</option>`).join('');if(prev&&opts.some(o=>o.value===prev))el.value=prev;else if(opts[fallbackIndex])el.value=opts[fallbackIndex].value;}
+function fpHoDateLabel(){const d=document.getElementById('handover-date'),l=document.getElementById('handover-date-label');if(d&&l)l.textContent=d.value?fpHoDate(d.value):'Date';}
 function fpHoBuildChips(){
+  fpHoDateLabel();
   const sel=document.getElementById('handover-person'),who=document.getElementById('handover-who-chips'),typ=document.getElementById('handover-type'),tw=document.getElementById('handover-type-chips');
   if(!sel||!who||!typ||!tw)return;
   who.innerHTML=Array.from(sel.options).map(o=>`<button type="button" class="ho-chip${o.value===sel.value?' on':''}" aria-pressed="${o.value===sel.value}" data-v="${escapeToolText(o.value)}"${o.value===sel.value||o.value==='family'?'':fpNameColourStyle(o.value)}>${o.value==='family'?'🏠 Family':FP_HO_ICON+' '+escapeToolText(o.textContent)}</button>`).join('');
@@ -8695,7 +8710,7 @@ function renderHandoverList(){
   if(cnt)cnt.textContent=handoverData.length;
   el.innerHTML=rows.length?rows.map(({x,i})=>{
     const t=FP_HO_TYPES.find(t=>t[0]===x.type);
-    const relay=x.from&&x.to?`<div class="ho-relay"><span${fpNameColourStyle(x.from)}>${FP_HO_ICON} ${escapeToolText(fpHoName(x.from))}${x.fromTime?' ('+fpHoTime(x.fromTime)+')':''}</span><span class="ho-arrow">➔</span><span${fpNameColourStyle(x.to)}>${FP_HO_ICON} ${escapeToolText(fpHoName(x.to))}${x.toTime?' ('+fpHoTime(x.toTime)+')':''}</span></div>`:'';
+    const relay=x.from&&x.to?`<div class="ho-relay"><span${fpNameColourStyle(x.from)}>${FP_HO_ICON} ${escapeToolText(fpHoName(x.from))}${x.fromTime?' ('+x.fromTime+')':''}</span><span class="ho-arrow">→</span><span${fpNameColourStyle(x.to)}>${FP_HO_ICON} ${escapeToolText(fpHoName(x.to))}${x.toTime?' ('+x.toTime+')':''}</span></div>`:'';
     return `<article class="ho-card${x.id===fpHoLastId?' ho-new':''}"><div class="ho-top"><div class="ho-tags"><span class="ho-tag">${escapeToolText(fpHoDate(x.date))}</span>${x.person?`<span class="ho-tag who"${x.person==='family'?'':fpNameColourStyle(x.person)}>${x.person==='family'?'🏠':FP_HO_ICON} ${escapeToolText(fpHoName(x.person))}</span>`:''}${t?`<span class="ho-tag type">${t[1]} ${t[2]}</span>`:''}</div><div class="ho-acts"><button type="button" aria-label="Edit handover" title="Edit" onclick="openEditToolItem('handover',${i})">✏️</button><button type="button" aria-label="Delete handover" title="Delete" onclick="fpHoDelete(this,${i})">✕</button></div></div>${relay}<p class="ho-note">${escapeToolText(x.notes)}</p></article>`;
   }).join(''):'<p class="tool-note">No handovers yet. Add the first one above.</p>';
 }
@@ -8720,7 +8735,7 @@ const FP_TOOL_EDIT={
   handover:{title:'Edit handover note',arr:()=>handoverData,after:()=>renderEnhancementLists(),fields:[
     {k:'date',label:'Handover date',type:'date',req:true},
     {k:'person',label:'Who is it for?',type:'person'},
-    {k:'type',label:'What type?',type:'select',options:[['pickup','🚗 Pickup & Drop-off'],['activity','🏊 Activity'],['dinner','🍽️ Dinner'],['note','📝 Note']]},
+    {k:'type',label:'What type?',type:'select',options:[['pickup','🚗 Pickup'],['activity','🏊 Activity'],['dinner','🍽️ Dinner'],['note','📝 Note']]},
     {k:'from',label:'Starts with',type:'person'},
     {k:'fromTime',label:'Start time',type:'time'},
     {k:'to',label:'Takes over',type:'person'},
