@@ -1144,11 +1144,19 @@ html[data-theme="dark"] .who-unassigned { color:#9db0b0; }
 .ho-relay-form{display:grid;grid-template-columns:1fr auto 1fr;align-items:end;gap:6px}
 .ho-side{display:flex;flex-direction:column;gap:3px;min-width:0}
 .ho-side small{font-size:0.7rem;font-weight:700;color:var(--muted)}
-.ho-pair{display:flex;gap:4px;min-width:0}
-.tool-form.ho-form .ho-pair select{flex:1 1 0;min-width:0;height:36px;padding:0 6px;font-size:0.75rem;border-radius:10px}
-.tool-form.ho-form .ho-pair input{flex:0 0 62px;width:62px;height:36px;padding:0 4px;font-size:0.75rem;border-radius:10px}
+.ho-pair{display:flex;align-items:center;height:36px;min-width:0;border:1px solid #dce6e1;border-radius:8px;background:#fff;overflow:hidden}
+.tool-form.ho-form .ho-pair select{flex:1 1 0;min-width:0;width:auto;height:100%;padding:0 6px;border:0;border-radius:0;background:transparent;font-size:0.75rem}
+.tool-form.ho-form .ho-pair input{flex:0 0 52px;width:52px;height:100%;padding:0 4px;border:0;border-left:1px solid #dce6e1;border-radius:0;background:transparent;font-size:0.75rem;text-align:center;font-variant-numeric:tabular-nums}
 .ho-pair input::-webkit-calendar-picker-indicator{display:none}
 .ho-relay-form>.ho-arrow{margin-bottom:8px}
+.ho-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px}
+.ho-head h3{margin:0!important}
+.ho-for{flex:0 0 auto;font-size:0.75rem;font-weight:700;color:var(--muted)}
+.ho-chip.ho-add{background:transparent;border:1px dashed var(--accent);color:var(--accent);padding:5px 10px}
+.ho-add-wrap{display:flex;align-items:center;gap:4px;flex:0 0 auto}
+.tool-form.ho-form .ho-add-wrap input{width:110px;height:30px;padding:0 10px;border-radius:999px;font-size:0.75rem}
+.ho-add-wrap button{border:0;border-radius:999px;width:28px;height:28px;background:var(--accent);color:#fff;font-weight:800;cursor:pointer}
+.ho-add-wrap button.x{background:#eef2f1;color:var(--muted)}
 .ho-arrow{color:var(--accent);font-weight:800}
 .tool-form.ho-form input.ho-note-in{height:40px;padding:0 12px;font-size:0.875rem;border-radius:12px}
 .tool-form.ho-form .tool-btn{height:40px;padding:0;font-size:0.875rem;font-weight:700;border-radius:12px}
@@ -2672,13 +2680,10 @@ html[data-theme="dark"] #bucket-list-section textarea { background: var(--surfac
         </div>
         <div id="calendar-handover-panel" style="display:none; padding: 0 10px;">
             <section class="tool-section">
-                <h3>Family handover 🔁</h3>
+                <div class="ho-head"><h3>Family handover 🔁</h3><label class="ho-date"><span id="handover-date-label">Date</span><span aria-hidden="true">▾</span><input id="handover-date" type="date" aria-label="Date" oninput="fpHoDateLabel()"></label></div>
                 <form class="tool-form ho-form" onsubmit="saveHandover(event)">
-                    <div class="ho-row1 wide">
-                        <label class="ho-date"><span id="handover-date-label">Date</span><span aria-hidden="true">▾</span><input id="handover-date" type="date" required aria-label="Date" oninput="fpHoDateLabel()"></label>
-                        <select id="handover-person" style="display:none" aria-hidden="true" tabindex="-1"></select>
-                        <div id="handover-who-chips" class="ho-scroll" role="group" aria-label="For"></div>
-                    </div>
+                    <select id="handover-person" style="display:none" aria-hidden="true" tabindex="-1"></select>
+                    <div id="handover-who-chips" class="ho-scroll wide" role="group" aria-label="For"></div>
                     <div class="wide">
                         <input id="handover-type" type="hidden" value="pickup">
                         <div id="handover-type-chips" class="ho-types" role="group" aria-label="What type?"></div>
@@ -2688,7 +2693,7 @@ html[data-theme="dark"] #bucket-list-section textarea { background: var(--surfac
                         <span class="ho-arrow" aria-hidden="true">→</span>
                         <div class="ho-side"><small>Takes over:</small><div class="ho-pair"><select id="handover-to" aria-label="Takes over"></select><input id="handover-to-time" type="time" value="18:00" aria-label="Takeover time"></div></div>
                     </div>
-                    <input id="handover-notes" class="ho-note-in wide" type="text" required maxlength="1000" placeholder="Drop off 10am, pick up 6pm. Dinner prepped." aria-label="Details / Note" autocomplete="off">
+                    <input id="handover-notes" class="ho-note-in wide" type="text" required maxlength="1000" placeholder="e.g. Drop off 10am, pick up 6pm..." aria-label="Details / Note" autocomplete="off">
                     <button class="tool-btn wide" type="submit">+ Add handover</button>
                 </form>
                 <div class="ho-list-head"><h3>Upcoming handovers (<span id="handover-count">0</span>)</h3><button type="button" class="ho-sort" aria-label="Reverse order" title="Reverse order" onclick="fpHoSortDesc=!fpHoSortDesc;renderHandoverList()">⇅</button></div>
@@ -8684,9 +8689,11 @@ function addHouseholdBill(e){e.preventDefault();const name=document.getElementBy
 function addRenewal(e){e.preventDefault();renewalsData.push({id:crypto.randomUUID(),name:document.getElementById('renewal-name').value.trim(),cost:Number(document.getElementById('renewal-cost').value)||0,date:document.getElementById('renewal-date').value,frequency:document.getElementById('renewal-frequency').value});saveData();e.target.reset();renderEnhancementLists();showToast('Renewal added');}
 function addFamilyIdea(e){e.preventDefault();familyIdeasData.push({id:crypto.randomUUID(),name:document.getElementById('idea-name').value.trim(),category:document.getElementById('idea-category').value,notes:document.getElementById('idea-notes').value.trim(),createdAt:new Date().toISOString()});saveData();e.target.reset();renderEnhancementLists();showToast('Idea saved');}
 const FP_HO_ICON='<svg viewBox="0 0 24 24" width="1em" height="1em" fill="#111" aria-hidden="true" style="vertical-align:-0.15em"><circle cx="12" cy="8" r="4.5"/><path d="M3.5 21c0-4.7 3.8-8 8.5-8s8.5 3.3 8.5 8z"/></svg>';
-let fpHoSortDesc=false,fpHoLastId=null;
+let fpHoSortDesc=false,fpHoLastId=null,fpHoAdding=false;
+function fpHoPeople(){try{const a=JSON.parse(localStorage.getItem('fam_handover_people')||'[]');return Array.isArray(a)?a.filter(x=>typeof x==='string'&&x):[];}catch(e){return [];}}
+function fpHoAddPerson(raw){const name=String(raw||'').trim().slice(0,30);fpHoAdding=false;if(!name){fpHoBuildChips();return;}const sel=document.getElementById('handover-person');const hit=Array.from(sel.options).find(o=>o.textContent.trim().toLowerCase()===name.toLowerCase());if(hit){sel.value=hit.value;fpHoBuildChips();return;}const list=fpHoPeople();list.push(name);localStorage.setItem('fam_handover_people',JSON.stringify(list));sel.value='ho:'+name;fpHoBuildChips();}
 const FP_HO_TYPES=[['pickup','🚗','Pickup'],['activity','🏊','Activity'],['dinner','🍽️','Dinner'],['note','📝','Note']];
-function fpHoName(v){return v==='family'?'Family':(fpDisplayAssignee(v)||String(v||''));}
+function fpHoName(v){if(String(v||'').startsWith('ho:'))return String(v).slice(3);return v==='family'?'Family':(fpDisplayAssignee(v)||String(v||''));}
 function fpHoTime(t){if(!t)return '';const [h,m]=t.split(':').map(Number);return ((h+11)%12+1)+':'+String(m).padStart(2,'0')+' '+(h>=12?'PM':'AM');}
 function fpHoDate(v){if(!v)return 'Date not set';return new Date(v+'T12:00:00').toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short'}).replace(/^(\w+)\s/,'$1, ');}
 function fpHoFill(id,fallbackIndex){const sel=document.getElementById('handover-person'),el=document.getElementById(id);if(!sel||!el)return;const prev=el.value;let opts=Array.from(sel.options).filter(o=>o.value!=='family');if(!opts.length)opts=Array.from(sel.options);el.innerHTML=opts.map(o=>`<option value="${escapeToolText(o.value)}">${escapeToolText(o.textContent)}</option>`).join('');if(prev&&opts.some(o=>o.value===prev))el.value=prev;else if(opts[fallbackIndex])el.value=opts[fallbackIndex].value;}
@@ -8695,8 +8702,12 @@ function fpHoBuildChips(){
   fpHoDateLabel();
   const sel=document.getElementById('handover-person'),who=document.getElementById('handover-who-chips'),typ=document.getElementById('handover-type'),tw=document.getElementById('handover-type-chips');
   if(!sel||!who||!typ||!tw)return;
-  who.innerHTML=Array.from(sel.options).map(o=>`<button type="button" class="ho-chip${o.value===sel.value?' on':''}" aria-pressed="${o.value===sel.value}" data-v="${escapeToolText(o.value)}"${o.value===sel.value||o.value==='family'?'':fpNameColourStyle(o.value)}>${o.value==='family'?'🏠 Family':FP_HO_ICON+' '+escapeToolText(o.textContent)}</button>`).join('');
-  who.onclick=e=>{const b=e.target.closest('[data-v]');if(b){sel.value=b.dataset.v;fpHoBuildChips();}};
+  fpHoPeople().forEach(n=>{if(!Array.from(sel.options).some(o=>o.value==='ho:'+n)){const o=document.createElement('option');o.value='ho:'+n;o.textContent=n;sel.appendChild(o);}});
+  const addUi=fpHoAdding?`<span class="ho-add-wrap"><input id="handover-add-name" type="text" maxlength="30" placeholder="Name" aria-label="New person name" autocomplete="off"><button type="button" data-ok="1" aria-label="Add person">✓</button><button type="button" class="x" data-cancel="1" aria-label="Cancel">✕</button></span>`:`<button type="button" class="ho-chip ho-add" data-add="1">+ Add</button>`;
+  who.innerHTML='<span class="ho-for">For:</span>'+Array.from(sel.options).map(o=>`<button type="button" class="ho-chip${o.value===sel.value?' on':''}" aria-pressed="${o.value===sel.value}" data-v="${escapeToolText(o.value)}"${o.value===sel.value||o.value==='family'?'':fpNameColourStyle(o.value)}>${o.value==='family'?'Family':escapeToolText(o.textContent)}</button>`).join('')+addUi;
+  who.onclick=e=>{if(e.target.closest('[data-add]')){fpHoAdding=true;fpHoBuildChips();return;}if(e.target.closest('[data-cancel]')){fpHoAdding=false;fpHoBuildChips();return;}if(e.target.closest('[data-ok]')){fpHoAddPerson(document.getElementById('handover-add-name').value);return;}const b=e.target.closest('[data-v]');if(b){sel.value=b.dataset.v;fpHoBuildChips();}};
+  who.onkeydown=e=>{if(e.target.id!=='handover-add-name')return;if(e.key==='Enter'){e.preventDefault();fpHoAddPerson(e.target.value);}else if(e.key==='Escape'){fpHoAdding=false;fpHoBuildChips();}};
+  if(fpHoAdding){const inp=document.getElementById('handover-add-name');if(inp)inp.focus();}
   tw.innerHTML=FP_HO_TYPES.map(t=>`<button type="button" class="ho-chip${t[0]===typ.value?' on':''}" aria-pressed="${t[0]===typ.value}" data-v="${t[0]}">${t[1]} ${t[2]}</button>`).join('');
   tw.onclick=e=>{const b=e.target.closest('[data-v]');if(b){typ.value=b.dataset.v;fpHoBuildChips();}};
   fpHoFill('handover-from',0);fpHoFill('handover-to',1);
@@ -8714,7 +8725,7 @@ function renderHandoverList(){
     return `<article class="ho-card${x.id===fpHoLastId?' ho-new':''}"><div class="ho-top"><div class="ho-tags"><span class="ho-tag">${escapeToolText(fpHoDate(x.date))}</span>${x.person?`<span class="ho-tag who"${x.person==='family'?'':fpNameColourStyle(x.person)}>${x.person==='family'?'🏠':FP_HO_ICON} ${escapeToolText(fpHoName(x.person))}</span>`:''}${t?`<span class="ho-tag type">${t[1]} ${t[2]}</span>`:''}</div><div class="ho-acts"><button type="button" aria-label="Edit handover" title="Edit" onclick="openEditToolItem('handover',${i})">✏️</button><button type="button" aria-label="Delete handover" title="Delete" onclick="fpHoDelete(this,${i})">✕</button></div></div>${relay}<p class="ho-note">${escapeToolText(x.notes)}</p></article>`;
   }).join(''):'<p class="tool-note">No handovers yet. Add the first one above.</p>';
 }
-function saveHandover(e){e.preventDefault();const g=id=>document.getElementById(id).value;const id=crypto.randomUUID();handoverData.push({id,date:g('handover-date'),person:g('handover-person').trim(),type:g('handover-type'),from:g('handover-from'),fromTime:g('handover-from-time'),to:g('handover-to'),toTime:g('handover-to-time'),notes:g('handover-notes').trim()});fpHoLastId=id;saveData();e.target.reset();document.getElementById('handover-person').selectedIndex=0;document.getElementById('handover-date').value=fpIsoToday();renderEnhancementLists();showToast('Handover note added');}
+function saveHandover(e){e.preventDefault();const g=id=>document.getElementById(id).value;const id=crypto.randomUUID();handoverData.push({id,date:g('handover-date')||fpIsoToday(),person:g('handover-person').trim(),type:g('handover-type'),from:g('handover-from'),fromTime:g('handover-from-time'),to:g('handover-to'),toTime:g('handover-to-time'),notes:g('handover-notes').trim()});fpHoLastId=id;saveData();e.target.reset();document.getElementById('handover-person').selectedIndex=0;document.getElementById('handover-date').value=fpIsoToday();renderEnhancementLists();showToast('Handover note added');}
 function addFamilyOccasion(e){e.preventDefault();occasionsData.push({id:crypto.randomUUID(),name:document.getElementById('occasion-name').value.trim(),date:document.getElementById('occasion-date').value,notes:document.getElementById('occasion-notes').value.trim()});saveData();e.target.reset();renderEnhancementLists();showToast('Occasion added');}
 const FP_TOOL_EDIT={
   bills:{title:'Edit bill or payment',arr:()=>householdBillsData,after:()=>renderBills(),fields:[
@@ -8762,7 +8773,7 @@ function openEditToolItem(type,i){
       el=document.createElement('select');el.className='form-select input-full';
       let opts=f.type==='person'?fpAssignmentOptions().map(v=>[v,v==='family'?'Family (everyone)':fpDisplayAssignee(v)]):f.options.map(o=>Array.isArray(o)?o:[o,o]);
       const cur=item[f.k];
-      if(cur!==undefined&&cur!==''&&!opts.some(o=>o[0]===cur))opts=opts.concat([[cur,f.type==='person'?(fpDisplayAssignee(cur)||String(cur)):String(cur)]]);
+      if(cur!==undefined&&cur!==''&&!opts.some(o=>o[0]===cur))opts=opts.concat([[cur,f.type==='person'?(String(cur).startsWith('ho:')?String(cur).slice(3):(fpDisplayAssignee(cur)||String(cur))):String(cur)]]);
       opts.forEach(([v,l])=>{const o=document.createElement('option');o.value=v;o.textContent=l;el.appendChild(o);});
       el.value=cur!==undefined&&cur!==''?cur:opts[0][0];
     }else if(f.type==='textarea'){
