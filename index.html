@@ -1127,6 +1127,13 @@ html[data-theme="dark"] .who-unassigned { color:#9db0b0; }
 .tool-row small{display:block;color:var(--muted);font-size:0.75rem}
 .tool-row button{border:0;background:transparent;color:var(--muted);font-weight:800;padding:4px 6px;cursor:pointer}
 
+/* To-Do input unified with Jobs input */
+.todo-inline-add{gap:10px!important}
+.todo-inline-add #todo-quick-input{flex:1 1 100%!important;height:44px!important;min-height:44px!important;padding:0 14px!important;border:1px solid #dce6e1!important;border-radius:12px!important;background:#fff!important;color:var(--text)!important;font-size:1rem!important;font-weight:400!important;line-height:1.5!important;box-shadow:none!important;text-overflow:ellipsis!important}
+.todo-inline-add #todo-quick-input:focus{border-color:var(--accent)!important;box-shadow:0 0 0 2px rgba(36,91,103,.15)!important}
+#todo-quick-input::placeholder,#todo-chores-panel .compact-scoped-input::placeholder{color:#94a3b8;font-weight:400;opacity:1}
+#todo-chores-panel .compact-scoped-input{height:44px;min-height:44px;padding:0 14px;font-size:1rem;font-weight:400;line-height:1.5}
+html[data-theme="dark"] .todo-inline-add #todo-quick-input{background:#223137!important;border-color:var(--border)!important}
 /* Family handover (compact) */
 #calendar-handover-panel .tool-section{padding:14px}
 #calendar-handover-panel .tool-section h3{font-size:1rem;margin-bottom:8px}
@@ -2329,7 +2336,7 @@ html[data-theme="dark"] #bucket-list-section textarea { background: var(--surfac
           </form>
           <div class="auth-message" id="auth-message" role="status" aria-live="polite"></div>
           <button class="auth-secondary" type="button" onclick="window.fpShowChildGate()">Child joining a family?</button>
-          <p class="auth-small" id="auth-version-label">Version 2.55 · build 2026-12-12.8</p>
+          <p class="auth-small" id="auth-version-label">Version 2.56 · build 2026-12-12.9</p>
           <p class="auth-small">Each adult or family member has their own account. Signing in with Google skips the email check. If you use an email and password instead, verify your email first. Then create a household or join one with an invitation code.</p>
         </div>
 
@@ -3031,7 +3038,7 @@ html[data-theme="dark"] #bucket-list-section textarea { background: var(--surfac
     <!-- Account page -->
     <div id="view-account" class="view">
         <section class="card acct-head">
-            <div class="acct-head-text"><div class="card-title">⚙️ Account</div><p class="tool-note" id="app-version-label">Version 2.55 · build 2026-12-12.8</p></div>
+            <div class="acct-head-text"><div class="card-title">⚙️ Account</div><p class="tool-note" id="app-version-label">Version 2.56 · build 2026-12-12.9</p></div>
             <button type="button" class="tool-btn secondary acct-signout" onclick="fpSignOut()">Sign out</button>
         </section>
 <div class="calendar-main-tabs" role="tablist" aria-label="Account sections" id="account-tabs">
@@ -5124,7 +5131,7 @@ async function fpApproveJoinRequest(uid,approve){
 }
 window.fpApproveJoinRequest=fpApproveJoinRequest;
 
-const FP_VERSION='2.55',FP_BUILD='2026-12-12.8';
+const FP_VERSION='2.56',FP_BUILD='2026-12-12.9';
 // ================= Problem log =================
 // Keeps the last 50 problems on this phone. Adults also send a short note (error text and screen name only,
 // never lists, names of entries or email addresses) so the household owner can see what is going wrong.
