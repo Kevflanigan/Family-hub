@@ -1150,7 +1150,9 @@ html[data-theme="dark"] .who-unassigned { color:#9db0b0; }
 .ho-pair input::-webkit-calendar-picker-indicator{display:none}
 .ho-relay-form>.ho-arrow{margin-bottom:8px}
 .ho-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px}
-.ho-head h3{margin:0!important}
+.ho-head h3{margin:0!important;white-space:nowrap;flex:0 0 auto;font-size:0.95rem!important}
+.ho-head .ho-date{flex:0 0 auto}
+.ho-head .ho-date input#handover-date{position:absolute!important;inset:0!important;width:100%!important;height:100%!important;opacity:0!important;padding:0!important;margin:0!important;border:0!important;background:none!important;box-shadow:none!important}
 .ho-for{flex:0 0 auto;font-size:0.75rem;font-weight:700;color:var(--muted)}
 .ho-chip.ho-add{background:transparent;border:1px dashed var(--accent);color:var(--accent);padding:5px 10px}
 .ho-add-wrap{display:flex;align-items:center;gap:4px;flex:0 0 auto}
@@ -2327,7 +2329,7 @@ html[data-theme="dark"] #bucket-list-section textarea { background: var(--surfac
           </form>
           <div class="auth-message" id="auth-message" role="status" aria-live="polite"></div>
           <button class="auth-secondary" type="button" onclick="window.fpShowChildGate()">Child joining a family?</button>
-          <p class="auth-small" id="auth-version-label">Version 2.54 · build 2026-12-12.6</p>
+          <p class="auth-small" id="auth-version-label">Version 2.54 · build 2026-12-12.7</p>
           <p class="auth-small">Each adult or family member has their own account. Signing in with Google skips the email check. If you use an email and password instead, verify your email first. Then create a household or join one with an invitation code.</p>
         </div>
 
@@ -3029,7 +3031,7 @@ html[data-theme="dark"] #bucket-list-section textarea { background: var(--surfac
     <!-- Account page -->
     <div id="view-account" class="view">
         <section class="card acct-head">
-            <div class="acct-head-text"><div class="card-title">⚙️ Account</div><p class="tool-note" id="app-version-label">Version 2.54 · build 2026-12-12.6</p></div>
+            <div class="acct-head-text"><div class="card-title">⚙️ Account</div><p class="tool-note" id="app-version-label">Version 2.54 · build 2026-12-12.7</p></div>
             <button type="button" class="tool-btn secondary acct-signout" onclick="fpSignOut()">Sign out</button>
         </section>
 <div class="calendar-main-tabs" role="tablist" aria-label="Account sections" id="account-tabs">
@@ -5122,7 +5124,7 @@ async function fpApproveJoinRequest(uid,approve){
 }
 window.fpApproveJoinRequest=fpApproveJoinRequest;
 
-const FP_VERSION='2.54',FP_BUILD='2026-12-12.6';
+const FP_VERSION='2.54',FP_BUILD='2026-12-12.7';
 // ================= Problem log =================
 // Keeps the last 50 problems on this phone. Adults also send a short note (error text and screen name only,
 // never lists, names of entries or email addresses) so the household owner can see what is going wrong.
