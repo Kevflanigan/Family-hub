@@ -2268,6 +2268,84 @@ html[data-theme="dark"] #bucket-list-section textarea { background: var(--surfac
     position: relative;
 }
 .view.fp-has-tabs > .calendar-main-tabs .cal-main-tab::after { content: ""; position: absolute; inset: -5px 0; }
+
+/* ===== Family handover: dark-mode contrast & surface hierarchy =====
+   Surface ladder: page #0F1719 → card #1B272B → field #1E2D31 (+#344B52 border) → inner item #223137.
+   All text pairs below are ≥ 4.5:1 (most ≥ 7:1). */
+html[data-theme="dark"]{
+  --ho-field-bg:#1E2D31;
+  --ho-field-border:#344B52;
+  --ho-text:#F2F6F7;
+  --ho-text-2:#A8BCC2;
+  --ho-chevron:#93A8AE;
+  --ho-placeholder:#84999F;
+  --ho-item-bg:#223137;
+  --ho-inset-bg:#1A262A;
+  --nav-inactive:#9FB2B8;
+}
+
+/* 4. Headings and secondary copy */
+html[data-theme="dark"] #calendar-handover-panel .tool-section h3,
+html[data-theme="dark"] .ho-head h3,
+html[data-theme="dark"] .ho-list-head h3{color:var(--ho-text)}
+html[data-theme="dark"] .ho-for,
+html[data-theme="dark"] .ho-side small,
+html[data-theme="dark"] #calendar-handover-panel .tool-note{color:var(--ho-text-2)}
+
+/* 1. "Starts" / "Takes over" boxes: dark elevated surface, bright values, muted-light chevron */
+html[data-theme="dark"] .ho-pair,
+html[data-theme="dark"] .ho-date{background:var(--ho-field-bg);border-color:var(--ho-field-border);color:var(--ho-text)}
+html[data-theme="dark"] .ho-date > span[aria-hidden="true"]{color:var(--ho-chevron)}
+html[data-theme="dark"] .tool-form.ho-form .ho-pair select{
+  color:var(--ho-text);background-color:transparent;color-scheme:dark;
+  -webkit-appearance:none;appearance:none;padding-right:20px;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' viewBox='0 0 10 6' fill='none' stroke='%2393A8AE' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M1 1l4 4 4-4'/%3E%3C/svg%3E");
+  background-repeat:no-repeat;background-position:right 7px center;background-size:10px 6px;
+}
+html[data-theme="dark"] .tool-form.ho-form .ho-pair select option{background:var(--ho-field-bg);color:var(--ho-text)}
+html[data-theme="dark"] .tool-form.ho-form .ho-pair input{color:var(--ho-text);border-left-color:var(--ho-field-border);color-scheme:dark}
+html[data-theme="dark"] .ho-pair:focus-within{border-color:#6fc2c8;box-shadow:0 0 0 3px rgba(111,194,200,.22)}
+
+/* 3. Notes input + placeholder */
+html[data-theme="dark"] .tool-form.ho-form input.ho-note-in{background:var(--ho-field-bg);border-color:var(--ho-field-border);color:var(--ho-text)}
+html[data-theme="dark"] .tool-form.ho-form input.ho-note-in::placeholder,
+html[data-theme="dark"] .ho-add-wrap input::placeholder{color:var(--ho-placeholder);opacity:1;font-weight:400}
+
+/* 2. Chips (form) — neutral base, then colour coding */
+html[data-theme="dark"] .ho-chip{background:var(--ho-field-bg);color:var(--ho-text-2);box-shadow:inset 0 0 0 1px var(--ho-field-border)}
+html[data-theme="dark"] .ho-chip.on{background:#1F5D66;color:var(--ho-text);box-shadow:inset 0 0 0 1.5px #6fc2c8}
+html[data-theme="dark"] .ho-chip.ho-add{background:transparent;box-shadow:none;border:1px dashed #6fc2c8;color:#8fd3d8}
+/* people: tint follows each person's own name colour (set inline as --assign-dot) */
+html[data-theme="dark"] #handover-who-chips .ho-chip[style*="--assign-dot"]{background:color-mix(in srgb,var(--assign-dot) 18%,var(--ho-field-bg));box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--assign-dot) 45%,var(--ho-field-border))}
+html[data-theme="dark"] #handover-who-chips .ho-chip.on[style*="--assign-dot"]{background:color-mix(in srgb,var(--assign-dot) 30%,var(--ho-field-bg));box-shadow:inset 0 0 0 1.5px var(--assign-dot)}
+html[data-theme="dark"] #handover-who-chips .ho-chip[data-v="family"]{background:#1B3E45;color:#A9E0E4;box-shadow:inset 0 0 0 1px #2F6770}
+html[data-theme="dark"] #handover-who-chips .ho-chip[data-v="family"].on{background:#1F5D66;color:#F2F6F7;box-shadow:inset 0 0 0 1.5px #6fc2c8}
+/* type colour coding — shared by form chips and card tags */
+html[data-theme="dark"]{--t-pickup-bg:#1D3A4A;--t-pickup-fg:#9AD3F0;--t-activity-bg:#4A2E1A;--t-activity-fg:#FFC49A;--t-dinner-bg:#3B2A57;--t-dinner-fg:#D4BFFF;--t-note-bg:#2A3A3F;--t-note-fg:#C7D6DA}
+html[data-theme="dark"] .ho-types .ho-chip[data-v="pickup"],html[data-theme="dark"] .ho-tag.type.t-pickup{background:var(--t-pickup-bg);color:var(--t-pickup-fg)}
+html[data-theme="dark"] .ho-types .ho-chip[data-v="activity"],html[data-theme="dark"] .ho-tag.type.t-activity{background:var(--t-activity-bg);color:var(--t-activity-fg)}
+html[data-theme="dark"] .ho-types .ho-chip[data-v="dinner"],html[data-theme="dark"] .ho-tag.type.t-dinner{background:var(--t-dinner-bg);color:var(--t-dinner-fg)}
+html[data-theme="dark"] .ho-types .ho-chip[data-v="note"],html[data-theme="dark"] .ho-tag.type.t-note{background:var(--t-note-bg);color:var(--t-note-fg)}
+html[data-theme="dark"] .ho-types .ho-chip.on{box-shadow:inset 0 0 0 1.5px currentColor;font-weight:800}
+html[data-theme="dark"] .ho-types .ho-chip:not(.on){box-shadow:inset 0 0 0 1px rgba(255,255,255,.08)}
+
+/* Cards and their pills */
+html[data-theme="dark"] .ho-card{background:var(--ho-item-bg);border-color:var(--ho-field-border);box-shadow:0 4px 14px rgba(0,0,0,.28)}
+html[data-theme="dark"] .ho-note{color:var(--ho-text)}
+html[data-theme="dark"] .ho-tag{background:#2A3A3F;color:#D5E1E4}              /* date: neutral slate */
+html[data-theme="dark"] .ho-tag.who{background:#1B3E45;color:#A9E0E4}           /* Family / unnamed */
+html[data-theme="dark"] .ho-tag.who[style*="--assign-dot"]{background:color-mix(in srgb,var(--assign-dot) 22%,#1E2D31)}
+html[data-theme="dark"] .ho-tag.type:not([class*="t-"]){background:#2A3A3F;color:#C7D6DA}
+html[data-theme="dark"] .ho-relay{background:var(--ho-inset-bg);color:var(--ho-text)}
+html[data-theme="dark"] .ho-arrow{color:#8fd3d8}
+html[data-theme="dark"] .ho-chip svg,html[data-theme="dark"] .ho-tag svg,html[data-theme="dark"] .ho-relay svg{fill:currentColor}  /* icon was hard-coded #111 */
+html[data-theme="dark"] .ho-acts button{color:var(--ho-text-2)}
+html[data-theme="dark"] .ho-sort{background:var(--ho-field-bg);border-color:var(--ho-field-border);color:#8fd3d8}
+html[data-theme="dark"] .ho-add-wrap button{background:#6fc2c8;color:#0F1719}
+html[data-theme="dark"] .ho-add-wrap button.x{background:var(--ho-item-bg);color:var(--ho-text-2)}
+
+/* 5. Bottom nav: inactive items; active tab keeps its tinted pill + per-tab colour */
+html[data-theme="dark"] .bottom-nav .nav-item:not(.active){color:var(--nav-inactive)!important}
 </style>
 </head>
 <body>
@@ -8732,7 +8810,7 @@ function renderHandoverList(){
   el.innerHTML=rows.length?rows.map(({x,i})=>{
     const t=FP_HO_TYPES.find(t=>t[0]===x.type);
     const relay=x.from&&x.to?`<div class="ho-relay"><span${fpNameColourStyle(x.from)}>${FP_HO_ICON} ${escapeToolText(fpHoName(x.from))}${x.fromTime?' ('+x.fromTime+')':''}</span><span class="ho-arrow">→</span><span${fpNameColourStyle(x.to)}>${FP_HO_ICON} ${escapeToolText(fpHoName(x.to))}${x.toTime?' ('+x.toTime+')':''}</span></div>`:'';
-    return `<article class="ho-card${x.id===fpHoLastId?' ho-new':''}"><div class="ho-top"><div class="ho-tags"><span class="ho-tag">${escapeToolText(fpHoDate(x.date))}</span>${x.person?`<span class="ho-tag who"${x.person==='family'?'':fpNameColourStyle(x.person)}>${x.person==='family'?'🏠':FP_HO_ICON} ${escapeToolText(fpHoName(x.person))}</span>`:''}${t?`<span class="ho-tag type">${t[1]} ${t[2]}</span>`:''}</div><div class="ho-acts"><button type="button" aria-label="Edit handover" title="Edit" onclick="openEditToolItem('handover',${i})">✏️</button><button type="button" aria-label="Delete handover" title="Delete" onclick="fpHoDelete(this,${i})">✕</button></div></div>${relay}<p class="ho-note">${escapeToolText(x.notes)}</p></article>`;
+    return `<article class="ho-card${x.id===fpHoLastId?' ho-new':''}"><div class="ho-top"><div class="ho-tags"><span class="ho-tag">${escapeToolText(fpHoDate(x.date))}</span>${x.person?`<span class="ho-tag who"${x.person==='family'?'':fpNameColourStyle(x.person)}>${x.person==='family'?'🏠':FP_HO_ICON} ${escapeToolText(fpHoName(x.person))}</span>`:''}${t?`<span class="ho-tag type t-${t[0]}">${t[1]} ${t[2]}</span>`:''}</div><div class="ho-acts"><button type="button" aria-label="Edit handover" title="Edit" onclick="openEditToolItem('handover',${i})">✏️</button><button type="button" aria-label="Delete handover" title="Delete" onclick="fpHoDelete(this,${i})">✕</button></div></div>${relay}<p class="ho-note">${escapeToolText(x.notes)}</p></article>`;
   }).join(''):'<p class="tool-note">No handovers yet. Add the first one above.</p>';
 }
 function saveHandover(e){e.preventDefault();const g=id=>document.getElementById(id).value;const id=crypto.randomUUID();handoverData.push({id,date:g('handover-date')||fpIsoToday(),person:g('handover-person').trim(),type:g('handover-type'),from:g('handover-from'),fromTime:g('handover-from-time'),to:g('handover-to'),toTime:g('handover-to-time'),notes:g('handover-notes').trim()});fpHoLastId=id;saveData();e.target.reset();document.getElementById('handover-person').selectedIndex=0;document.getElementById('handover-date').value=fpIsoToday();renderEnhancementLists();showToast('Handover note added');}
