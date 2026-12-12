@@ -1928,6 +1928,7 @@ html[data-theme="dark"] .fp-spend-by{background:var(--surface-2,#1b2a2d);border-
 .fp-money-pill:active{transform:scale(.96)}
 .fp-money-pill.active{background:#2d6a6e;border-color:#2d6a6e;color:#fff}
 .fp-who{font-weight:700;color:var(--accent)}
+.fp-scope{font-weight:600;color:var(--muted);white-space:nowrap}
 .fp-money-actions{display:flex;gap:4px}
 .hero-chip:focus-visible{outline:2px solid var(--accent,#2f7d5b);outline-offset:2px}
 @keyframes fpFlash{0%{box-shadow:0 0 0 3px var(--accent,#2f7d5b)}100%{box-shadow:0 0 0 3px transparent}}
@@ -2956,8 +2957,8 @@ html[data-theme="dark"] .bottom-nav .nav-item:not(.active){color:var(--nav-inact
         
         <div id="finance-pane-overview" class="finance-pane">
             <section class="tool-section">
-                <h3>💷 Monthly household budget</h3>
-                <p class="tool-note">Set one figure for the household each month.</p>
+                <h3 id="finance-budget-title">💷 Monthly household budget</h3>
+                <p class="tool-note" id="finance-budget-note">Set one figure for the household each month.</p>
                 <form class="tool-form" onsubmit="saveHouseholdBudget(event)">
                     <label class="field-stack wide"><span>Monthly budget</span><div class="money-field"><input id="household-monthly-budget" type="number" inputmode="decimal" min="0" step="0.01" required placeholder="e.g. 2500"></div></label>
                     <button class="tool-btn wide" type="submit">Save monthly budget</button>
@@ -2980,7 +2981,7 @@ html[data-theme="dark"] .bottom-nav .nav-item:not(.active){color:var(--nav-inact
                         <span>Spending so far</span>
                         <span id="finance-overview-spent">£0.00</span>
                     </div>
-                    <div id="finance-spend-by-person" class="fp-spend-by" aria-label="Spending by person"></div>
+                    <div id="finance-spend-by-person" class="fp-spend-by" aria-label="Spending by person" hidden></div>
                     <div class="budget-row-item">
                         <span>Remaining spending</span>
                         <span id="finance-overview-remaining">£0.00</span>
@@ -2999,7 +3000,7 @@ html[data-theme="dark"] .bottom-nav .nav-item:not(.active){color:var(--nav-inact
                     <label class="field-stack"><span>Description</span><input id="unplanned-name" required placeholder="e.g. Shopping"></label>
                     <label class="field-stack"><span>Amount (£)</span><input id="unplanned-amount" type="number" inputmode="decimal" min="0" step="0.01" required placeholder="0.00"></label>
                     <label class="field-stack"><span>Purchase date</span><input id="unplanned-date" type="date" required></label>
-                    <label class="field-stack"><span>Spent by</span><select id="unplanned-assigned"><option value="Household">Household</option></select></label>
+                    <label class="field-stack"><span>Assigned to</span><select id="unplanned-assigned"><option value="Household">Household</option></select></label>
                     <button class="tool-btn wide" type="submit">Add spending entry</button>
                 </form>
                 <div id="unplanned-spending-list" class="tool-list" style="margin-top:12px;">
@@ -3016,7 +3017,7 @@ html[data-theme="dark"] .bottom-nav .nav-item:not(.active){color:var(--nav-inact
         <div id="finance-pane-bills" class="finance-pane" hidden>
             <section class="tool-section">
                 <h3>💷 Bills & Payments</h3>
-                <p class="tool-note">Keep household bills and subscriptions together.</p>
+                <p class="tool-note" id="bills-scope-note">Keep household bills and subscriptions together.</p>
                 <div class="tool-total" id="bills-monthly-total">£0.00 <span style="font-size:.75rem;font-weight:600">monthly equivalent</span></div>
                 <form class="tool-form" onsubmit="addHouseholdBill(event)">
                     <input id="bill-name" required placeholder="Bill name">
@@ -3027,7 +3028,6 @@ html[data-theme="dark"] .bottom-nav .nav-item:not(.active){color:var(--nav-inact
                     <label class="field-stack"><span>Assigned to</span><select id="bill-assigned"><option value="Household">Household</option></select></label>
                     <button class="tool-btn wide" type="submit">Add bill or payment</button>
                 </form>
-                <div id="bills-filter-bar" class="fp-money-pills" role="group" aria-label="Filter bills by person"></div>
                 <div id="household-bills-list" class="tool-list"></div>
             </section>
         </div>
@@ -3044,7 +3044,6 @@ html[data-theme="dark"] .bottom-nav .nav-item:not(.active){color:var(--nav-inact
                     <label class="field-stack wide"><span>Assigned to</span><select id="renewal-assigned"><option value="Household">Household</option></select></label>
                     <button class="tool-btn wide" type="submit">Add renewal</button>
                 </form>
-                <div id="renewals-filter-bar" class="fp-money-pills" role="group" aria-label="Filter renewals by person"></div>
                 <div id="renewals-list" class="tool-list"></div>
             </section>
         </div>
@@ -3725,6 +3724,8 @@ let todosData = fpSafeParse(localStorage.getItem('fam_todos')) || [];
 let calendarEvents = fpSafeParse(localStorage.getItem('fam_calendar')) || {};
 let householdBillsData = fpSafeParse(localStorage.getItem('fam_bills')) || [];
 let monthlyBudgetsData = fpSafeParse(localStorage.getItem('fam_monthly_budgets')) || [];
+// Per-user personal monthly budgets, keyed by user id. (householdMonthlyBudget is the household figure.)
+let fpPersonalBudgets = (function(){const v=fpSafeParse(localStorage.getItem('fam_personal_budgets'));return v&&typeof v==='object'&&!Array.isArray(v)?v:{};})();
 let renewalsData = fpSafeParse(localStorage.getItem('fam_renewals')) || [];
 let familyIdeasData = fpSafeParse(localStorage.getItem('fam_ideas')) || [];
 let handoverData = fpSafeParse(localStorage.getItem('fam_handover')) || [];
@@ -3796,6 +3797,7 @@ function saveData() {
     localStorage.setItem('fam_occasions', JSON.stringify(occasionsData));
     localStorage.setItem('fam_address_book', JSON.stringify(addressBookData));
     localStorage.setItem('fam_unplanned_spending', JSON.stringify(unplannedSpendingData));
+    localStorage.setItem('fam_personal_budgets', JSON.stringify(fpPersonalBudgets));
     localStorage.setItem('fam_user', currentUser);
     localStorage.setItem('fam_user_name', currentUserName);
     localStorage.setItem('fam_view_mode', viewMode);
@@ -4062,7 +4064,7 @@ function fpGetCategoryItems(category){
   if(category==='restaurants') return destinationsData.restaurants||[];
   if(category==='cinema') return destinationsData.cinema||[];
   if(category==='home') return destinationsData.home||[];
-  if(category==='financeSettings') return [{id:'monthlyBudget',value:Number(householdMonthlyBudget)||0}];
+  if(category==='financeSettings') return [{id:'monthlyBudget',value:Number(householdMonthlyBudget)||0}].concat(Object.keys(fpPersonalBudgets).map(uid=>({id:'personalBudget_'+uid,uid,value:Number(fpPersonalBudgets[uid])||0})));
   return [];
 }
 function fpSetCategoryItems(category,items){
@@ -4089,6 +4091,9 @@ function fpSetCategoryItems(category,items){
     const budget=items.find(x=>x.id==='monthlyBudget');
     householdMonthlyBudget=budget ? (Number(budget.value)||0) : 1500;
     localStorage.setItem('fam_household_monthly_budget',String(householdMonthlyBudget));
+    const pb={};items.forEach(x=>{if(x&&x.uid&&String(x.id||'').indexOf('personalBudget_')===0)pb[x.uid]=Number(x.value)||0;});
+    fpPersonalBudgets=pb;
+    localStorage.setItem('fam_personal_budgets',JSON.stringify(pb));
   }
 }
 function fpNormaliseCategoryItems(category){
@@ -4100,7 +4105,7 @@ function fpMapItems(items){return new Map(items.map(item=>[String(item.id),JSON.
 function fpHasMeaningfulLocalItems(category,items){
   if(category==='meals')return items.some(x=>String(x.meal||'').trim());
   if(category==='chores')return items.some(x=>Array.isArray(x.chores)&&x.chores.length>0);
-  if(category==='financeSettings')return items.some(x=>Number(x.value)!==1500);
+  if(category==='financeSettings')return items.some(x=>x.id!=='monthlyBudget'||Number(x.value)!==1500);
   return items.length>0;
 }
 function fpCaptureLocalBaseline(){
@@ -6228,6 +6233,7 @@ function showView(viewId, navBtn) {
     window.scrollTo(0, 0);
 
     if (viewId === 'monthlybudget') {
+        fpMoneyMigrate();
         renderBills();
         renderUnplannedSpending();
         renderFinanceOverview();
@@ -8752,19 +8758,26 @@ function saveHouseholdBudget(e){
     e.preventDefault();
     const budget=Number(document.getElementById('household-monthly-budget').value);
     if(!Number.isFinite(budget)||budget<0)return;
-    householdMonthlyBudget=budget;
-    localStorage.setItem('fam_household_monthly_budget',String(budget));
+    if(viewMode==='family'){
+        householdMonthlyBudget=budget;
+        localStorage.setItem('fam_household_monthly_budget',String(budget));
+    }else{
+        fpPersonalBudgets[fpMoneyMyKey()]=budget;
+        localStorage.setItem('fam_personal_budgets',JSON.stringify(fpPersonalBudgets));
+    }
+    saveData();
     renderFinanceOverview();
-    showToast('Monthly budget saved');
+    showToast(viewMode==='family'?'Monthly budget saved':'Personal budget saved');
 }
 
 async function resetMonthlySpending() {
-    if (unplannedSpendingData.length === 0) {
+    const household = viewMode === 'family';
+    if (!unplannedSpendingData.some(fpMoneyInScope)) {
         showToast('Spending is already cleared');
         return;
     }
-    if (await fpDialog.confirm('Reset monthly spending and clear all manual entries?', { title: 'Reset spending', okLabel: 'Reset', danger: true })) {
-        unplannedSpendingData = [];
+    if (await fpDialog.confirm(household ? 'Reset household spending and clear all household manual entries?' : 'Reset your personal spending and clear your manual entries?', { title: 'Reset spending', okLabel: 'Reset', danger: true })) {
+        unplannedSpendingData = unplannedSpendingData.filter(x => !fpMoneyInScope(x));
         saveData();
         renderUnplannedSpending();
         renderFinanceOverview();
@@ -8783,6 +8796,7 @@ function addUnplannedSpend(e){
     saveData();
     e.target.reset();
     document.getElementById('unplanned-date').value = fpIsoToday();
+    fpMoneyFillSelects(true);
     renderUnplannedSpending();
     renderFinanceOverview();
     showToast('Spending entry added');
@@ -8798,20 +8812,21 @@ function renderUnplannedSpending(){
     const list=document.getElementById('unplanned-spending-list');
     if(!list)return;
     let runningTotal = 0;
-    if(unplannedSpendingData.length===0){
-        list.innerHTML='<p class="tool-note">No unplanned spending recorded yet.</p>';
+    const shown=unplannedSpendingData.filter(fpMoneyInScope);
+    if(shown.length===0){
+        list.innerHTML=`<p class="tool-note">${viewMode==='family'?'No unplanned household spending recorded yet.':'No unplanned personal spending recorded yet.'}</p>`;
         return;
     }
-    list.innerHTML=unplannedSpendingData.map(item=>{
+    list.innerHTML=shown.map(item=>{
         runningTotal += Number(item.amount)||0;
         return `
             <div class="tool-row" style="align-items:center;">
                 <div>
                     <strong>${escapeToolText(item.name)}</strong>
-                    <small>${dateLabel(item.date)} · ${moneyGBP(item.amount)} · <span class="fp-who">${escapeToolText(item.assignedTo&&fpMoneyKey(item.assignedTo)!==FP_HH?fpMoneyWhoLabel(item.assignedTo):'Shared')}</span> <span style="color:var(--accent); font-weight:700;">(Running total: ${moneyGBP(runningTotal)})</span></small>
+                    <small>${dateLabel(item.date)} · ${moneyGBP(item.amount)} <span class="fp-scope">${escapeToolText(fpMoneyScopeTag(item.assignedTo))}</span> <span style="color:var(--accent); font-weight:700;">(Running total: ${moneyGBP(runningTotal)})</span></small>
                 </div>
                 <div class="fp-money-actions">
-                    <button type="button" aria-label="Edit ${escapeToolText(item.name)}" title="Edit or tag member" onclick="openEditToolItem('unplanned',${unplannedSpendingData.indexOf(item)})">✏️</button>
+                    <button type="button" aria-label="Edit ${escapeToolText(item.name)}" title="Edit" onclick="openEditToolItem('unplanned',${unplannedSpendingData.indexOf(item)})">✏️</button>
                     <button type="button" aria-label="Delete ${escapeToolText(item.name)}" onclick="deleteUnplannedSpend('${fpSafeId(item.id)}')">✕</button>
                 </div>
             </div>
@@ -8841,17 +8856,45 @@ function fpMoneyWhoLabel(v) {
     if (m) return m.label;
     return /^[A-Za-z][A-Za-z '.-]{0,23}$/.test(k) ? k : 'Former member';
 }
-function fpMoneyOptions() { return [[FP_HH, 'Household']].concat(fpMoneyMembers().map(m => [m.key, m.label])); }
-function fpMoneyFillSelects() {
-    const opts = fpMoneyOptions(), sig = JSON.stringify(opts);
+// Scope: the header switcher (viewMode) decides what the whole Money section shows.
+// assignedTo is "Household" (shared) or the owner's user id (personal). Untagged records count as Household.
+function fpMoneyMyKey() { return String((typeof firebaseUser !== 'undefined' && firebaseUser && firebaseUser.uid) || currentUser || 'me'); }
+function fpMoneyScopeOf(v) { const k = fpMoneyKey(v); return k === FP_HH ? 'household' : (k === fpMoneyMyKey() ? 'personal' : 'other'); }
+function fpMoneyInScope(item) { return fpMoneyScopeOf(item && item.assignedTo) === (viewMode === 'family' ? 'household' : 'personal'); }
+function fpMoneyScopeTag(v) { const sc = fpMoneyScopeOf(v); return '• ' + (sc === 'household' ? 'Household' : sc === 'personal' ? 'Just me' : fpMoneyWhoLabel(v)); }
+function fpMoneyBudget() { return viewMode === 'family' ? (Number(householdMonthlyBudget) || 0) : (Number(fpPersonalBudgets[fpMoneyMyKey()]) || 0); }
+function fpMoneyOptions() { return [[FP_HH, 'Household'], [fpMoneyMyKey(), 'Just me']]; }
+// One-off, idempotent: tag untagged / generic ("family", "everyone") records as Household.
+function fpMoneyMigrate() {
+    let changed = false;
+    [householdBillsData, renewalsData, unplannedSpendingData].forEach(arr => (arr || []).forEach(x => {
+        const t = String(x.assignedTo === undefined || x.assignedTo === null ? '' : x.assignedTo).trim();
+        const generic = t === '' || ['household', 'family', 'everyone'].indexOf(t.toLowerCase()) >= 0;
+        if (generic && x.assignedTo !== FP_HH) { x.assignedTo = FP_HH; changed = true; }
+    }));
+    if (changed) saveData();
+}
+function fpMoneyApplyScopeText() {
+    const hh = viewMode === 'family';
+    const set = (id, t) => { const el = document.getElementById(id); if (el && el.textContent !== t) el.textContent = t; };
+    set('finance-budget-title', hh ? '💷 Monthly household budget' : '💷 Monthly personal budget');
+    set('finance-budget-note', hh ? 'Set one figure for the household each month.' : 'Set your personal monthly budget figure.');
+    set('bills-scope-note', hh ? 'Keep household bills and subscriptions together.' : 'Keep your personal bills and subscriptions together.');
+}
+function fpMoneyFillSelects(force) {
+    const opts = fpMoneyOptions(), sig = JSON.stringify(opts), def = viewMode === 'family' ? FP_HH : fpMoneyMyKey();
     ['bill-assigned', 'renewal-assigned', 'unplanned-assigned'].forEach(id => {
         const sel = document.getElementById(id);
-        if (!sel || sel.dataset.sig === sig) return;
-        const prev = sel.value || FP_HH;
-        sel.innerHTML = '';
-        opts.forEach(([v, l]) => { const o = document.createElement('option'); o.value = v; o.textContent = l; sel.appendChild(o); });
-        sel.value = opts.some(o => o[0] === prev) ? prev : FP_HH;
-        sel.dataset.sig = sig;
+        if (!sel) return;
+        if (sel.dataset.sig !== sig) {
+            const prev = sel.value;
+            sel.innerHTML = '';
+            opts.forEach(([v, l]) => { const o = document.createElement('option'); o.value = v; o.textContent = l; sel.appendChild(o); });
+            if (opts.some(o => o[0] === prev)) sel.value = prev;
+            sel.dataset.sig = sig;
+        }
+        // Default to the active header mode whenever the mode changes (or a form resets); the user can still override it.
+        if (force || sel.dataset.mode !== viewMode) { sel.value = def; sel.dataset.mode = viewMode; }
     });
 }
 function fpMoneyTotals(items, amountOf) {
@@ -8895,72 +8938,63 @@ function fpMoneyFilterBar(kind) {
     const cur = fpMoneyFilter[kind];
     bar.innerHTML = pills.map(([v, l]) => `<button type="button" class="fp-money-pill${v === cur ? ' active' : ''}" aria-pressed="${v === cur}" onclick="fpMoneySetFilter('${kind}','${fpSafeId(v)}')">${escapeToolText(l)}</button>`).join('');
 }
-function fpMoneyMatch(kind, item) { const f = fpMoneyFilter[kind]; return f === 'all' || fpMoneyKey(item.assignedTo) === f; }
+function fpMoneyMatch(kind, item) { return fpMoneyInScope(item); }
 
 function renderFinanceOverview(){
-    const billsTotal = householdBillsData.reduce((sum,b)=>sum+monthlyBillEquivalent(b),0);
-    const unplannedTotal = unplannedSpendingData.reduce((sum,i)=>sum+(Number(i.amount)||0),0);
-    const totalSpent = unplannedTotal;
-    const remaining = householdMonthlyBudget - billsTotal - totalSpent;
+    fpMoneyApplyScopeText();
+    const hh = viewMode === 'family';
+    const bills = householdBillsData.filter(fpMoneyInScope);
+    const spends = unplannedSpendingData.filter(fpMoneyInScope);
+    const budget = fpMoneyBudget();
+    const billsTotal = bills.reduce((sum,b)=>sum+monthlyBillEquivalent(b),0);
+    const totalSpent = spends.reduce((sum,i)=>sum+(Number(i.amount)||0),0);
+    const remaining = budget - billsTotal - totalSpent;
 
     const put=(id,value)=>{const el=document.getElementById(id);if(el)el.textContent=value;};
-    put('finance-overview-budget',moneyGBP(householdMonthlyBudget));
+    put('finance-overview-budget',moneyGBP(budget));
     put('finance-overview-bills',moneyGBP(billsTotal));
     put('finance-overview-spent',moneyGBP(totalSpent));
     put('finance-overview-remaining',moneyGBP(remaining));
     fpMoneyFillSelects();
     (function(){
-        // Regular Payments by assignee (same total as the row above)
+        // Regular Payments breakdown: each payment in the active scope (sums to the row above)
         const box=document.getElementById('finance-bills-breakdown'); if(box){
-            const t=fpMoneyTotals(householdBillsData,monthlyBillEquivalent);
-            const r=fpMoneyRows(t,'Household').rows.filter(x=>x.key===FP_HH||x.amt>0).sort((a,b)=>(b.key===FP_HH)-(a.key===FP_HH));
-            box.innerHTML=r.map(x=>`<div class="fp-sub-row"><span>${escapeToolText(x.label)}</span><span>${moneyGBP(x.amt)}</span></div>`).join('');
+            box.innerHTML=bills.length
+                ? bills.slice().sort((a,b)=>monthlyBillEquivalent(b)-monthlyBillEquivalent(a)).map(b=>`<div class="fp-sub-row"><span>${escapeToolText(b.name)}</span><span>${moneyGBP(monthlyBillEquivalent(b))}</span></div>`).join('')
+                : `<div class="fp-sub-row"><span>${hh?'No household payments yet':'No personal payments yet'}</span><span>${moneyGBP(0)}</span></div>`;
         }
-        // Spending by person (variable spend only)
-        const sp=document.getElementById('finance-spend-by-person'); if(sp){
-            const t=fpMoneyTotals(unplannedSpendingData,i=>Number(i.amount)||0);
-            const fixed=new Map(fpMoneyRows(fpMoneyTotals(householdBillsData,monthlyBillEquivalent),'Shared').rows.map(x=>[x.key,x.amt]));
-            const r=fpMoneyRows(t,'Shared').rows;
-            if((fixed.get('former')||0)>0&&!r.some(x=>x.key==='former'))r.push({key:'former',label:'Former member',colour:'',amt:0});
-            sp.innerHTML='<h4>Spending by person</h4>'+r.map(x=>{
-                const pct=totalSpent>0?Math.round(x.amt/totalSpent*100):0;
-                const fx=fixed.get(x.key)||0;
-                const badge=x.key===FP_HH?'<span class="fp-badge" aria-hidden="true">👥</span>':fpMoneyBadge(x.label,x.colour);
-                return `<div class="fp-sp-row"><div class="fp-sp-name">${badge}<span>${escapeToolText(x.label)}</span></div><div class="fp-sp-bar" role="img" aria-label="${escapeToolText(x.label)} ${pct}% of spending"><div style="width:${pct}%"></div></div><div class="fp-sp-amt">${moneyGBP(x.amt)} • ${pct}%</div>${fx>0?`<div class="fp-sp-fixed">+ ${moneyGBP(fx)} regular payments</div>`:''}</div>`;
-            }).join('')+'<button type="button" class="fp-link" onclick="fpMoneyGoAddSpend()">+ Add spend / tag member</button>';
-        }
+        // The per-person split no longer applies: the header switcher already separates Household from Just me.
+        const sp=document.getElementById('finance-spend-by-person'); if(sp){sp.hidden=true;sp.innerHTML='';}
     })();
     (function(){const wrap=document.getElementById('budget-progress'),bar=document.getElementById('finance-budget-bar'),cap=document.getElementById('finance-budget-caption');if(!wrap||!bar||!cap)return;
-      const budget=Number(householdMonthlyBudget)||0;if(budget<=0){wrap.hidden=true;cap.hidden=true;return;}
+      if(budget<=0){wrap.hidden=true;cap.hidden=true;return;}
       const used=Math.max(0,budget-Number(remaining)),pct=Math.min(100,Math.round(used/budget*100));
       wrap.hidden=false;cap.hidden=false;bar.style.width=pct+'%';wrap.setAttribute('aria-valuenow',String(pct));
       bar.className=Number(remaining)<0?'over':pct>=75?'warn':'';
       cap.textContent=Number(remaining)<0?`Over budget by ${moneyGBP(-Number(remaining))}`:`${pct}% of this month's budget used`;})();
 
     const budgetInput = document.getElementById('household-monthly-budget');
-    if(budgetInput && document.activeElement !== budgetInput) budgetInput.value = householdMonthlyBudget;
+    if(budgetInput && document.activeElement !== budgetInput) budgetInput.value = budget>0||hh ? budget : '';
 
     const upcoming=document.getElementById('finance-upcoming-list');
     if(upcoming){
-        const items=[...householdBillsData.filter(x=>x.due).map(x=>({name:x.name,date:x.due,detail:`Payment · ${moneyGBP(x.amount)} · ${x.frequency} · ${fpMoneyWhoLabel(x.assignedTo)}`})),...renewalsData.filter(x=>x.date).map(x=>({name:x.name||'Renewal',date:x.date,detail:`Renewal · ${moneyGBP(x.cost)} · ${x.frequency} · ${fpMoneyWhoLabel(x.assignedTo)}`}))].filter(x=>x.date>=fpIsoToday()).sort((a,b)=>a.date.localeCompare(b.date)).slice(0,6);
-        upcoming.innerHTML=items.length?items.map(x=>`<div class="tool-row"><div><strong>${escapeToolText(x.name)}</strong><small>${dateLabel(x.date)} · ${escapeToolText(x.detail)}</small></div></div>`).join(''):'<p class="tool-note">No upcoming payments recorded yet.</p>';
+        const items=[...bills.filter(x=>x.due).map(x=>({name:x.name,date:x.due,detail:`Payment · ${moneyGBP(x.amount)} · ${x.frequency}`,who:x.assignedTo})),...renewalsData.filter(x=>x.date&&fpMoneyInScope(x)).map(x=>({name:x.name||'Renewal',date:x.date,detail:`Renewal · ${moneyGBP(x.cost)} · ${x.frequency}`,who:x.assignedTo}))].filter(x=>x.date>=fpIsoToday()).sort((a,b)=>a.date.localeCompare(b.date)).slice(0,6);
+        upcoming.innerHTML=items.length?items.map(x=>`<div class="tool-row"><div><strong>${escapeToolText(x.name)}</strong><small>${dateLabel(x.date)} · ${escapeToolText(x.detail)} <span class="fp-scope">${escapeToolText(fpMoneyScopeTag(x.who))}</span></small></div></div>`).join(''):'<p class="tool-note">No upcoming payments recorded yet.</p>';
     }
 }
 
 function renderBills(){
     const list=document.getElementById('household-bills-list');
     if(!list){renderFinanceOverview();return;}
-    fpMoneyFilterBar('bills');
-    const all=householdBillsData.reduce((sum,b)=>sum+monthlyBillEquivalent(b),0);
-    const f=fpMoneyFilter.bills;
-    const shown=householdBillsData.map((b,i)=>({b,i})).filter(x=>fpMoneyMatch('bills',x.b));
+    const hh=viewMode==='family';
+    const shown=householdBillsData.map((b,i)=>({b,i})).filter(x=>fpMoneyInScope(x.b));
     const total=shown.reduce((sum,x)=>sum+monthlyBillEquivalent(x.b),0);
-    document.getElementById('bills-monthly-total').innerHTML=`${moneyGBP(total)} <span style="font-size:.75rem;font-weight:600">monthly equivalent</span>`+(f==='all'?'':`<div class="fp-money-total-sub">${escapeToolText(fpMoneyWhoLabel(f))} only · all bills ${moneyGBP(all)}</div>`);
-    list.innerHTML=householdBillsData.length===0?'<p class="tool-note">No household bills added yet.</p>':shown.length===0?'<p class="tool-note">No bills for this person yet.</p>':shown.map(({b,i})=>`
+    document.getElementById('bills-monthly-total').innerHTML=`${moneyGBP(total)} <span style="font-size:.75rem;font-weight:600">monthly equivalent</span>`;
+    list.innerHTML=shown.length===0?`<p class="tool-note">${hh?'No household bills added yet.':'No personal bills added yet.'}</p>`:shown.map(({b,i})=>`
         <div class="tool-row">
             <div role="button" tabindex="0" title="Tap to edit" style="cursor:pointer" onclick="openEditToolItem('bills',${i})" onkeydown="if(event.key==='Enter'){openEditToolItem('bills',${i});}">
                 <strong>${escapeToolText(b.name)}</strong>
-                <small>${escapeToolText(b.category)} · ${moneyGBP(b.amount)} ${escapeToolText(b.frequency)} · Next: ${dateLabel(b.due)} · <span class="fp-who">${escapeToolText(fpMoneyWhoLabel(b.assignedTo))}</span></small>
+                <small>${escapeToolText(b.category)} · ${moneyGBP(b.amount)} ${escapeToolText(b.frequency)} · Next: ${dateLabel(b.due)} <span class="fp-scope">${escapeToolText(fpMoneyScopeTag(b.assignedTo))}</span></small>
             </div>
             <div style="display:flex;gap:4px;">
                 <button type="button" aria-label="Edit ${escapeToolText(b.name)}" title="Edit" onclick="openEditToolItem('bills',${i})">✏️</button>
@@ -8971,8 +9005,8 @@ function renderBills(){
     renderFinanceOverview();
 }
 
-function addHouseholdBill(e){e.preventDefault();const name=document.getElementById('bill-name').value.trim();const amount=Number(document.getElementById('bill-amount').value);if(!name||!Number.isFinite(amount)||amount<0)return;householdBillsData.push({id:crypto.randomUUID(),name,amount,frequency:document.getElementById('bill-frequency').value,due:document.getElementById('bill-due').value,category:document.getElementById('bill-category').value,assignedTo:document.getElementById('bill-assigned').value||FP_HH});saveData();e.target.reset();renderBills();showToast('Household bill added');}
-function addRenewal(e){e.preventDefault();renewalsData.push({id:crypto.randomUUID(),name:document.getElementById('renewal-name').value.trim(),cost:Number(document.getElementById('renewal-cost').value)||0,date:document.getElementById('renewal-date').value,frequency:document.getElementById('renewal-frequency').value,assignedTo:document.getElementById('renewal-assigned').value||FP_HH});saveData();e.target.reset();renderEnhancementLists();showToast('Renewal added');}
+function addHouseholdBill(e){e.preventDefault();const name=document.getElementById('bill-name').value.trim();const amount=Number(document.getElementById('bill-amount').value);if(!name||!Number.isFinite(amount)||amount<0)return;householdBillsData.push({id:crypto.randomUUID(),name,amount,frequency:document.getElementById('bill-frequency').value,due:document.getElementById('bill-due').value,category:document.getElementById('bill-category').value,assignedTo:document.getElementById('bill-assigned').value||FP_HH});saveData();e.target.reset();fpMoneyFillSelects(true);renderBills();showToast('Bill added');}
+function addRenewal(e){e.preventDefault();renewalsData.push({id:crypto.randomUUID(),name:document.getElementById('renewal-name').value.trim(),cost:Number(document.getElementById('renewal-cost').value)||0,date:document.getElementById('renewal-date').value,frequency:document.getElementById('renewal-frequency').value,assignedTo:document.getElementById('renewal-assigned').value||FP_HH});saveData();e.target.reset();fpMoneyFillSelects(true);renderEnhancementLists();showToast('Renewal added');}
 function addFamilyIdea(e){e.preventDefault();familyIdeasData.push({id:crypto.randomUUID(),name:document.getElementById('idea-name').value.trim(),category:document.getElementById('idea-category').value,notes:document.getElementById('idea-notes').value.trim(),createdAt:new Date().toISOString()});saveData();e.target.reset();renderEnhancementLists();showToast('Idea saved');}
 const FP_HO_ICON='<svg viewBox="0 0 24 24" width="1em" height="1em" fill="#111" aria-hidden="true" style="vertical-align:-0.15em"><circle cx="12" cy="8" r="4.5"/><path d="M3.5 21c0-4.7 3.8-8 8.5-8s8.5 3.3 8.5 8z"/></svg>';
 let fpHoSortDesc=false,fpHoLastId=null,fpHoAdding=false;
@@ -9031,7 +9065,7 @@ const FP_TOOL_EDIT={
     {k:'name',label:'Description',type:'text',req:true,max:100},
     {k:'amount',label:'Amount (£)',type:'number',req:true},
     {k:'date',label:'Purchase date',type:'date',req:true},
-    {k:'assignedTo',label:'Spent by',type:'select',options:()=>fpMoneyOptions()}]},
+    {k:'assignedTo',label:'Assigned to',type:'select',options:()=>fpMoneyOptions()}]},
   ideas:{title:'Edit idea',arr:()=>familyIdeasData,after:()=>renderEnhancementLists(),fields:[
     {k:'name',label:'Idea',type:'text',req:true,max:150},
     {k:'category',label:'Type',type:'select',options:['Day out','Restaurant','Holiday','Film / TV','Gift','Buy','Other']},
@@ -9158,7 +9192,7 @@ function fpSaveEditedAddress(e){
 }
 function deleteAddressBookEntry(i){fpUndoRemove(()=>addressBookData,i,renderAddressBook,'Address deleted');}
 function renderAddressBook(){const list=document.getElementById('address-book-list');if(!list)return;list.innerHTML=addressBookData.length?addressBookData.map((entry,i)=>`<div class="tool-row"><div role="button" tabindex="0" title="Tap to edit" onclick="editAddressBookEntry(${i})" onkeydown="if(event.key==='Enter'){editAddressBookEntry(${i});}" style="cursor:pointer"><strong>${escapeToolText(entry.name)}</strong><small>${escapeToolText(entry.address)}<br>${escapeToolText(entry.postcode)}</small></div><div style="display:flex;gap:6px;flex-shrink:0"><button type="button" onclick="editAddressBookEntry(${i})">Edit</button><button type="button" onclick="deleteAddressBookEntry(${i})">✕</button></div></div>`).join(''):'<p class="tool-note">No saved addresses yet. Add your first key address above.</p>'; }
-function renderEnhancementLists(){fpMoneyFilterBar('renewals');{const idx=[];const sh=renewalsData.filter((x,i)=>{const ok=fpMoneyMatch('renewals',x);if(ok)idx.push(i);return ok;});renderSimpleToolList('renewals-list',sh,x=>`<strong>${escapeToolText(x.name)}</strong><small>${moneyGBP(x.cost)} · ${escapeToolText(x.frequency)} · Renewal: ${dateLabel(x.date)} · <span class="fp-who">${escapeToolText(fpMoneyWhoLabel(x.assignedTo))}</span></small>`,'renewals',renewalsData.length?'No renewals for this person yet.':'No renewals tracked yet.',idx);}renderSimpleToolList('family-ideas-list',familyIdeasData,x=>`<strong>${escapeToolText(x.name)}</strong><small>${escapeToolText(x.category)}${x.notes?' · '+escapeToolText(x.notes):''}</small>`,'ideas','Your saved family ideas will appear here.');renderHandoverList();renderSimpleToolList('family-occasions-list',occasionsData,x=>`<strong>${escapeToolText(x.name)}</strong><small>${dateLabel(x.date)}${x.notes?' · '+escapeToolText(x.notes):''}</small>`,'occasions','No occasions added yet.');renderAddressBook();renderFinanceOverview();}
+function renderEnhancementLists(){fpMoneyFilterBar('renewals');{const idx=[];const sh=renewalsData.filter((x,i)=>{const ok=fpMoneyMatch('renewals',x);if(ok)idx.push(i);return ok;});renderSimpleToolList('renewals-list',sh,x=>`<strong>${escapeToolText(x.name)}</strong><small>${moneyGBP(x.cost)} · ${escapeToolText(x.frequency)} · Renewal: ${dateLabel(x.date)} <span class="fp-scope">${escapeToolText(fpMoneyScopeTag(x.assignedTo))}</span></small>`,'renewals',viewMode==='family'?'No household renewals tracked yet.':'No personal renewals tracked yet.',idx);}renderSimpleToolList('family-ideas-list',familyIdeasData,x=>`<strong>${escapeToolText(x.name)}</strong><small>${escapeToolText(x.category)}${x.notes?' · '+escapeToolText(x.notes):''}</small>`,'ideas','Your saved family ideas will appear here.');renderHandoverList();renderSimpleToolList('family-occasions-list',occasionsData,x=>`<strong>${escapeToolText(x.name)}</strong><small>${dateLabel(x.date)}${x.notes?' · '+escapeToolText(x.notes):''}</small>`,'occasions','No occasions added yet.');renderAddressBook();renderFinanceOverview();}
 function renderFamilyTools(){renderWeeklyPlanner();renderBills();renderEnhancementLists();}
 
 function exportFamilyPlanData(){const keys=Object.keys(localStorage).filter(k=>k.startsWith('fam_')).sort();const payload={app:'Family Plan',formatVersion:2,exportedAt:new Date().toISOString(),data:{}};keys.forEach(k=>{const raw=localStorage.getItem(k);if(raw!==null){try{payload.data[k]=JSON.parse(raw)}catch{payload.data[k]=raw}}});const addressCount=Array.isArray(payload.data.fam_address_book)?payload.data.fam_address_book.length:0;const blob=new Blob([JSON.stringify(payload,null,2)],{type:'application/json'});const url=URL.createObjectURL(blob);const a=document.getElementById('a');a.href=url;a.download=`family-plan-backup-${fpIsoToday()}.json`;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);document.getElementById('backup-status').textContent=`Backup exported: ${keys.length} data/settings items, including ${addressCount} saved address(es). Keep this file somewhere safe.`}
