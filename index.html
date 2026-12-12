@@ -1127,6 +1127,33 @@ html[data-theme="dark"] .who-unassigned { color:#9db0b0; }
 .tool-row small{display:block;color:var(--muted);font-size:0.75rem}
 .tool-row button{border:0;background:transparent;color:var(--muted);font-weight:800;padding:4px 6px;cursor:pointer}
 
+/* Family handover */
+.ho-chips{display:flex;flex-wrap:wrap;gap:8px}
+.ho-chip{border:0;border-radius:999px;padding:9px 13px;background:#eef2f1;color:#46625f;font-weight:700;font-size:0.85rem;cursor:pointer;transition:transform .12s,background .2s}
+.ho-chip:active{transform:scale(.95)}
+.ho-chip.on{background:var(--accent);color:#fff}
+.ho-relay-form{display:flex;align-items:stretch;gap:6px}
+.ho-relay-box{flex:1;min-width:0;display:flex;flex-direction:column;gap:6px;padding:8px;border:1px solid #dce6e1;border-radius:14px;background:#f7faf8}
+.ho-relay-box small{font-size:0.7rem;font-weight:700;color:var(--muted)}
+.ho-arrow{align-self:center;color:var(--accent);font-weight:800}
+.ho-list-head{display:flex;align-items:center;justify-content:space-between;margin-top:18px}
+.ho-list-head h3{margin:0}
+.ho-sort{border:1px solid #dce6e1;background:#fff;border-radius:999px;width:36px;height:36px;color:var(--accent);font-size:1rem;cursor:pointer}
+.ho-card{background:#fff;border:1px solid #e7eeea;border-radius:16px;padding:13px;box-shadow:var(--shadow-soft);transition:opacity .25s,transform .25s}
+.ho-card.ho-out{opacity:0;transform:translateX(24px) scale(.97)}
+.ho-card.ho-new{animation:hoIn .4s ease-out}
+@keyframes hoIn{from{opacity:0;transform:translateY(-10px) scale(.97)}to{opacity:1;transform:none}}
+.ho-top{display:flex;justify-content:space-between;align-items:flex-start;gap:8px}
+.ho-tags{display:flex;flex-wrap:wrap;gap:6px}
+.ho-tag{font-size:0.75rem;font-weight:700;padding:5px 10px;border-radius:999px;background:#eef2f1;color:#35504d}
+.ho-tag.who{background:#fff1d6;color:#7a5200}
+.ho-tag.type{background:#e3f1f3;color:var(--accent)}
+.ho-acts{display:flex;gap:2px;flex-shrink:0}
+.ho-acts button{border:0;background:transparent;padding:6px 8px;border-radius:999px;cursor:pointer;color:var(--muted);font-weight:800}
+.ho-relay{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;margin-top:10px;padding:10px 12px;border-radius:12px;background:#edf5f4;font-size:0.85rem;font-weight:700;color:#23423f}
+.ho-note{margin:10px 0 0;font-size:0.88rem;line-height:1.45;color:var(--text)}
+@media (prefers-reduced-motion:reduce){.ho-card,.ho-card.ho-new{animation:none;transition:none}}
+
 /* Weekly planner: clear day cards with a two-column activity grid inside each day. */
 .week-grid {
     display: grid;
@@ -2629,14 +2656,29 @@ html[data-theme="dark"] #bucket-list-section textarea { background: var(--surfac
         </div>
         <div id="calendar-handover-panel" style="display:none; padding: 0 10px;">
             <section class="tool-section">
-                <h3>🤝 Family handover</h3>
-                <p class="tool-note">A simple shared note for pickups, activities, dinner and things the next person needs to know.</p>
-                <form class="tool-form" onsubmit="saveHandover(event)">
-                    <label class="field-stack"><span>Handover date</span><input id="handover-date" type="date" required></label>
-                    <label class="field-stack"><span>Who's taking over?</span><select id="handover-person"></select></label>
-                    <label class="field-stack wide"><span>Handover note</span><textarea id="handover-notes" required placeholder="Pickups, times, what to take, dinner or reminders..."></textarea></label>
-                    <button class="tool-btn" type="submit">Add handover note</button>
+                <h3>Family handover 🔁</h3>
+                <p class="tool-note">Coordinate handovers, pickups, and who is taking over for who.</p>
+                <form class="tool-form ho-form" onsubmit="saveHandover(event)">
+                    <label class="field-stack wide"><span>Date</span><input id="handover-date" type="date" required></label>
+                    <div class="field-stack wide"><span>Who is it for?</span>
+                        <select id="handover-person" style="display:none" aria-hidden="true" tabindex="-1"></select>
+                        <div id="handover-who-chips" class="ho-chips"></div>
+                    </div>
+                    <div class="field-stack wide"><span>What type?</span>
+                        <input id="handover-type" type="hidden" value="pickup">
+                        <div id="handover-type-chips" class="ho-chips"></div>
+                    </div>
+                    <div class="field-stack wide"><span>Who starts &amp; who takes over?</span>
+                        <div class="ho-relay-form">
+                            <div class="ho-relay-box"><small>Starts with</small><select id="handover-from" aria-label="Starts with"></select><input id="handover-from-time" type="time" value="16:00" aria-label="Start time"></div>
+                            <span class="ho-arrow" aria-hidden="true">➔</span>
+                            <div class="ho-relay-box"><small>Takes over</small><select id="handover-to" aria-label="Takes over"></select><input id="handover-to-time" type="time" value="18:00" aria-label="Takeover time"></div>
+                        </div>
+                    </div>
+                    <label class="field-stack wide"><span>Details / Note</span><textarea id="handover-notes" required placeholder="e.g. Drop off at swimming practice, pick up at 6:00 PM. Pack towel &amp; goggles."></textarea></label>
+                    <button class="tool-btn wide" type="submit">+ Add handover note</button>
                 </form>
+                <div class="ho-list-head"><h3>Upcoming handovers (<span id="handover-count">0</span>)</h3><button type="button" class="ho-sort" aria-label="Reverse order" title="Reverse order" onclick="fpHoSortDesc=!fpHoSortDesc;renderHandoverList()">⇅</button></div>
                 <div id="handover-list" class="tool-list"></div>
             </section>
         </div>
@@ -8628,7 +8670,35 @@ function renderBills(){
 function addHouseholdBill(e){e.preventDefault();const name=document.getElementById('bill-name').value.trim();const amount=Number(document.getElementById('bill-amount').value);if(!name||!Number.isFinite(amount)||amount<0)return;householdBillsData.push({id:crypto.randomUUID(),name,amount,frequency:document.getElementById('bill-frequency').value,due:document.getElementById('bill-due').value,category:document.getElementById('bill-category').value});saveData();e.target.reset();renderBills();showToast('Household bill added');}
 function addRenewal(e){e.preventDefault();renewalsData.push({id:crypto.randomUUID(),name:document.getElementById('renewal-name').value.trim(),cost:Number(document.getElementById('renewal-cost').value)||0,date:document.getElementById('renewal-date').value,frequency:document.getElementById('renewal-frequency').value});saveData();e.target.reset();renderEnhancementLists();showToast('Renewal added');}
 function addFamilyIdea(e){e.preventDefault();familyIdeasData.push({id:crypto.randomUUID(),name:document.getElementById('idea-name').value.trim(),category:document.getElementById('idea-category').value,notes:document.getElementById('idea-notes').value.trim(),createdAt:new Date().toISOString()});saveData();e.target.reset();renderEnhancementLists();showToast('Idea saved');}
-function saveHandover(e){e.preventDefault();handoverData.push({id:crypto.randomUUID(),date:document.getElementById('handover-date').value,person:document.getElementById('handover-person').value.trim(),notes:document.getElementById('handover-notes').value.trim()});saveData();e.target.reset();document.getElementById('handover-date').value=fpIsoToday();renderEnhancementLists();showToast('Handover note added');}
+let fpHoSortDesc=false,fpHoLastId=null;
+const FP_HO_TYPES=[['pickup','🚗','Pickup & Drop-off'],['activity','🏊','Activity'],['dinner','🍽️','Dinner'],['note','📝','Note']];
+function fpHoName(v){return v==='family'?'Family':(fpDisplayAssignee(v)||String(v||''));}
+function fpHoTime(t){if(!t)return '';const [h,m]=t.split(':').map(Number);return ((h+11)%12+1)+':'+String(m).padStart(2,'0')+' '+(h>=12?'PM':'AM');}
+function fpHoDate(v){if(!v)return 'Date not set';return new Date(v+'T12:00:00').toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short'}).replace(/^(\w+)\s/,'$1, ');}
+function fpHoFill(id,fallbackIndex){const sel=document.getElementById('handover-person'),el=document.getElementById(id);if(!sel||!el)return;const prev=el.value;let opts=Array.from(sel.options).filter(o=>o.value!=='family');if(!opts.length)opts=Array.from(sel.options);el.innerHTML=opts.map(o=>`<option value="${escapeToolText(o.value)}">${escapeToolText(o.textContent)}</option>`).join('');if(prev&&opts.some(o=>o.value===prev))el.value=prev;else if(opts[fallbackIndex])el.value=opts[fallbackIndex].value;}
+function fpHoBuildChips(){
+  const sel=document.getElementById('handover-person'),who=document.getElementById('handover-who-chips'),typ=document.getElementById('handover-type'),tw=document.getElementById('handover-type-chips');
+  if(!sel||!who||!typ||!tw)return;
+  who.innerHTML=Array.from(sel.options).map(o=>`<button type="button" class="ho-chip${o.value===sel.value?' on':''}" aria-pressed="${o.value===sel.value}" data-v="${escapeToolText(o.value)}">${o.value==='family'?'🏠 Family':'👤 '+escapeToolText(o.textContent)}</button>`).join('');
+  who.onclick=e=>{const b=e.target.closest('[data-v]');if(b){sel.value=b.dataset.v;fpHoBuildChips();}};
+  tw.innerHTML=FP_HO_TYPES.map(t=>`<button type="button" class="ho-chip${t[0]===typ.value?' on':''}" aria-pressed="${t[0]===typ.value}" data-v="${t[0]}">${t[1]} ${t[2]}</button>`).join('');
+  tw.onclick=e=>{const b=e.target.closest('[data-v]');if(b){typ.value=b.dataset.v;fpHoBuildChips();}};
+  fpHoFill('handover-from',0);fpHoFill('handover-to',1);
+}
+function fpHoDelete(btn,i){const c=btn.closest('.ho-card');if(c)c.classList.add('ho-out');setTimeout(()=>deleteToolItem('handover',i),260);}
+function renderHandoverList(){
+  fpHoBuildChips();
+  const el=document.getElementById('handover-list'),cnt=document.getElementById('handover-count');if(!el)return;
+  const rows=handoverData.map((x,i)=>({x,i})).sort((a,b)=>(a.x.date||'').localeCompare(b.x.date||'')||(a.x.fromTime||'').localeCompare(b.x.fromTime||''));
+  if(fpHoSortDesc)rows.reverse();
+  if(cnt)cnt.textContent=handoverData.length;
+  el.innerHTML=rows.length?rows.map(({x,i})=>{
+    const t=FP_HO_TYPES.find(t=>t[0]===x.type);
+    const relay=x.from&&x.to?`<div class="ho-relay"><span>👤 ${escapeToolText(fpHoName(x.from))}${x.fromTime?' ('+fpHoTime(x.fromTime)+')':''}</span><span class="ho-arrow">➔</span><span>👤 ${escapeToolText(fpHoName(x.to))}${x.toTime?' ('+fpHoTime(x.toTime)+')':''}</span></div>`:'';
+    return `<article class="ho-card${x.id===fpHoLastId?' ho-new':''}"><div class="ho-top"><div class="ho-tags"><span class="ho-tag">${escapeToolText(fpHoDate(x.date))}</span>${x.person?`<span class="ho-tag who">${x.person==='family'?'🏠':'👤'} ${escapeToolText(fpHoName(x.person))}</span>`:''}${t?`<span class="ho-tag type">${t[1]} ${t[2]}</span>`:''}</div><div class="ho-acts"><button type="button" aria-label="Edit handover" title="Edit" onclick="openEditToolItem('handover',${i})">✏️</button><button type="button" aria-label="Delete handover" title="Delete" onclick="fpHoDelete(this,${i})">✕</button></div></div>${relay}<p class="ho-note">${escapeToolText(x.notes)}</p></article>`;
+  }).join(''):'<p class="tool-note">No handovers yet. Add the first one above.</p>';
+}
+function saveHandover(e){e.preventDefault();const g=id=>document.getElementById(id).value;const id=crypto.randomUUID();handoverData.push({id,date:g('handover-date'),person:g('handover-person').trim(),type:g('handover-type'),from:g('handover-from'),fromTime:g('handover-from-time'),to:g('handover-to'),toTime:g('handover-to-time'),notes:g('handover-notes').trim()});fpHoLastId=id;saveData();e.target.reset();document.getElementById('handover-person').selectedIndex=0;document.getElementById('handover-date').value=fpIsoToday();renderEnhancementLists();showToast('Handover note added');}
 function addFamilyOccasion(e){e.preventDefault();occasionsData.push({id:crypto.randomUUID(),name:document.getElementById('occasion-name').value.trim(),date:document.getElementById('occasion-date').value,notes:document.getElementById('occasion-notes').value.trim()});saveData();e.target.reset();renderEnhancementLists();showToast('Occasion added');}
 const FP_TOOL_EDIT={
   bills:{title:'Edit bill or payment',arr:()=>householdBillsData,after:()=>renderBills(),fields:[
@@ -8648,8 +8718,13 @@ const FP_TOOL_EDIT={
     {k:'notes',label:'Notes (optional)',type:'text',max:300}]},
   handover:{title:'Edit handover note',arr:()=>handoverData,after:()=>renderEnhancementLists(),fields:[
     {k:'date',label:'Handover date',type:'date',req:true},
-    {k:'person',label:"Who's taking over?",type:'person'},
-    {k:'notes',label:'Handover note',type:'textarea',req:true,max:1000}]},
+    {k:'person',label:'Who is it for?',type:'person'},
+    {k:'type',label:'What type?',type:'select',options:[['pickup','🚗 Pickup & Drop-off'],['activity','🏊 Activity'],['dinner','🍽️ Dinner'],['note','📝 Note']]},
+    {k:'from',label:'Starts with',type:'person'},
+    {k:'fromTime',label:'Start time',type:'time'},
+    {k:'to',label:'Takes over',type:'person'},
+    {k:'toTime',label:'Takeover time',type:'time'},
+    {k:'notes',label:'Details / Note',type:'textarea',req:true,max:1000}]},
   occasions:{title:'Edit occasion',arr:()=>occasionsData,after:()=>renderEnhancementLists(),fields:[
     {k:'name',label:'Occasion',type:'text',req:true,max:100},
     {k:'date',label:'Date',type:'date',req:true},
@@ -8762,7 +8837,7 @@ function fpSaveEditedAddress(e){
 }
 function deleteAddressBookEntry(i){fpUndoRemove(()=>addressBookData,i,renderAddressBook,'Address deleted');}
 function renderAddressBook(){const list=document.getElementById('address-book-list');if(!list)return;list.innerHTML=addressBookData.length?addressBookData.map((entry,i)=>`<div class="tool-row"><div role="button" tabindex="0" title="Tap to edit" onclick="editAddressBookEntry(${i})" onkeydown="if(event.key==='Enter'){editAddressBookEntry(${i});}" style="cursor:pointer"><strong>${escapeToolText(entry.name)}</strong><small>${escapeToolText(entry.address)}<br>${escapeToolText(entry.postcode)}</small></div><div style="display:flex;gap:6px;flex-shrink:0"><button type="button" onclick="editAddressBookEntry(${i})">Edit</button><button type="button" onclick="deleteAddressBookEntry(${i})">✕</button></div></div>`).join(''):'<p class="tool-note">No saved addresses yet. Add your first key address above.</p>'; }
-function renderEnhancementLists(){renderSimpleToolList('renewals-list',renewalsData,x=>`<strong>${escapeToolText(x.name)}</strong><small>${moneyGBP(x.cost)} · ${escapeToolText(x.frequency)} · Renewal: ${dateLabel(x.date)}</small>`,'renewals','No renewals tracked yet.');renderSimpleToolList('family-ideas-list',familyIdeasData,x=>`<strong>${escapeToolText(x.name)}</strong><small>${escapeToolText(x.category)}${x.notes?' · '+escapeToolText(x.notes):''}</small>`,'ideas','Your saved family ideas will appear here.');renderSimpleToolList('handover-list',handoverData,x=>`<strong>${dateLabel(x.date)}${x.person&&x.person!=='family'?' · '+escapeToolText(fpDisplayAssignee(x.person)==='Unassigned'?x.person:fpDisplayAssignee(x.person)):''}</strong><small>${escapeToolText(x.notes)}</small>`,'handover','No handover notes yet.');renderSimpleToolList('family-occasions-list',occasionsData,x=>`<strong>${escapeToolText(x.name)}</strong><small>${dateLabel(x.date)}${x.notes?' · '+escapeToolText(x.notes):''}</small>`,'occasions','No occasions added yet.');renderAddressBook();renderFinanceOverview();}
+function renderEnhancementLists(){renderSimpleToolList('renewals-list',renewalsData,x=>`<strong>${escapeToolText(x.name)}</strong><small>${moneyGBP(x.cost)} · ${escapeToolText(x.frequency)} · Renewal: ${dateLabel(x.date)}</small>`,'renewals','No renewals tracked yet.');renderSimpleToolList('family-ideas-list',familyIdeasData,x=>`<strong>${escapeToolText(x.name)}</strong><small>${escapeToolText(x.category)}${x.notes?' · '+escapeToolText(x.notes):''}</small>`,'ideas','Your saved family ideas will appear here.');renderHandoverList();renderSimpleToolList('family-occasions-list',occasionsData,x=>`<strong>${escapeToolText(x.name)}</strong><small>${dateLabel(x.date)}${x.notes?' · '+escapeToolText(x.notes):''}</small>`,'occasions','No occasions added yet.');renderAddressBook();renderFinanceOverview();}
 function renderFamilyTools(){renderWeeklyPlanner();renderBills();renderEnhancementLists();}
 
 function exportFamilyPlanData(){const keys=Object.keys(localStorage).filter(k=>k.startsWith('fam_')).sort();const payload={app:'Family Plan',formatVersion:2,exportedAt:new Date().toISOString(),data:{}};keys.forEach(k=>{const raw=localStorage.getItem(k);if(raw!==null){try{payload.data[k]=JSON.parse(raw)}catch{payload.data[k]=raw}}});const addressCount=Array.isArray(payload.data.fam_address_book)?payload.data.fam_address_book.length:0;const blob=new Blob([JSON.stringify(payload,null,2)],{type:'application/json'});const url=URL.createObjectURL(blob);const a=document.getElementById('a');a.href=url;a.download=`family-plan-backup-${fpIsoToday()}.json`;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);document.getElementById('backup-status').textContent=`Backup exported: ${keys.length} data/settings items, including ${addressCount} saved address(es). Keep this file somewhere safe.`}
