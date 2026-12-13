@@ -2399,6 +2399,16 @@ html[data-theme="dark"] .bottom-nav .nav-item:not(.active){color:var(--nav-inact
 .hj-thumb{width:72px;height:72px;border-radius:10px;object-fit:cover;border:1px solid var(--border);cursor:pointer;background:#edf3f0;display:block;padding:0}
 .hj-addpic{min-height:44px;padding:0 12px;border:1px dashed var(--accent);border-radius:10px;background:transparent;color:var(--accent);font:inherit;font-size:.85rem;font-weight:700;cursor:pointer}
 .hj-addpic:disabled{opacity:.5}
+.hj-extra{display:flex;flex-direction:column;gap:6px;margin-left:36px}
+.hj-btnrow{display:flex;flex-wrap:wrap;gap:8px}
+.hj-chipbtn{min-height:44px;padding:0 12px;border:1px solid var(--border,#dce8e2);border-radius:10px;background:transparent;color:var(--text);font:inherit;font-size:.85rem;font-weight:700;cursor:pointer;text-align:left;overflow-wrap:anywhere;touch-action:manipulation}
+.hj-quote{display:flex;align-items:center;gap:8px;padding:6px 0;border-top:1px solid var(--border,#e7eeea)}
+.hj-quote-main{flex:1;min-width:0;font-size:.85rem;line-height:1.35;overflow-wrap:anywhere}
+.hj-quote-main strong{font-size:.95rem}
+.hj-quote-main span{display:block;color:var(--muted)}
+.hj-quote-main em{font-style:normal;font-size:.72rem;font-weight:800;color:var(--ok-text,#2f7d5b);margin-left:6px}
+.hj-quote .todo-edit-btn{flex:none}
+.hj-tradesman-link{color:var(--accent);font-weight:700}
 .hj-lightbox{position:fixed;inset:0;z-index:10001;background:rgba(10,18,20,.92);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:16px}
 .hj-lightbox img{max-width:100%;max-height:78vh;border-radius:8px;object-fit:contain}
 .hj-lightbox .hj-lb-actions{display:flex;gap:10px}
@@ -2476,7 +2486,7 @@ html[data-theme="dark"] .hj-item{background:var(--surface-2)!important;border-co
           </form>
           <div class="auth-message" id="auth-message" role="status" aria-live="polite"></div>
           <button class="auth-secondary" type="button" onclick="window.fpShowChildGate()">Child joining a family?</button>
-          <p class="auth-small" id="auth-version-label">Version 2.58 · build 2026-12-13.1</p>
+          <p class="auth-small" id="auth-version-label">Version 2.59 · build 2026-12-13.2</p>
           <p class="auth-small">Each adult or family member has their own account. Signing in with Google skips the email check. If you use an email and password instead, verify your email first. Then create a household or join one with an invitation code.</p>
         </div>
 
@@ -3202,7 +3212,7 @@ html[data-theme="dark"] .hj-item{background:var(--surface-2)!important;border-co
     <!-- Account page -->
     <div id="view-account" class="view">
         <section class="card acct-head">
-            <div class="acct-head-text"><div class="card-title">⚙️ Account</div><p class="tool-note" id="app-version-label">Version 2.58 · build 2026-12-13.1</p></div>
+            <div class="acct-head-text"><div class="card-title">⚙️ Account</div><p class="tool-note" id="app-version-label">Version 2.59 · build 2026-12-13.2</p></div>
             <button type="button" class="tool-btn secondary acct-signout" onclick="fpSignOut()">Sign out</button>
         </section>
 <div class="calendar-main-tabs" role="tablist" aria-label="Account sections" id="account-tabs">
@@ -5308,7 +5318,7 @@ async function fpApproveJoinRequest(uid,approve){
 }
 window.fpApproveJoinRequest=fpApproveJoinRequest;
 
-const FP_VERSION='2.58',FP_BUILD='2026-12-13.1';
+const FP_VERSION='2.59',FP_BUILD='2026-12-13.2';
 // ================= Problem log =================
 // Keeps the last 50 problems on this phone. Adults also send a short note (error text and screen name only,
 // never lists, names of entries or email addresses) so the household owner can see what is going wrong.
@@ -9375,9 +9385,67 @@ function renderHouseJobs() {
                 <button type="button" class="action-btn delete-btn" onclick="fpHJDelete('${id}')" aria-label="Delete house job">✕</button>
             </div>
             ${j.notes ? `<div class="hj-notes">${escapeToolText(j.notes)}</div>` : ''}
+            ${fpHJExtrasHtml(j, id)}
             <div class="hj-photos">${thumbs}${photos.length < FP_HJ_MAX_PHOTOS ? `<button type="button" class="hj-addpic" onclick="fpHJPick('${id}')">📷 ${photos.length ? 'Add another' : 'Add picture'}</button>` : ''}</div>
         </div>`;
     }).join('');
+}
+// ---- Tradesman and quotes on a house job ----
+function fpHJMoney(n) { try { return Number(n).toLocaleString('en-GB', { style: 'currency', currency: 'GBP', minimumFractionDigits: Number(n) % 1 ? 2 : 0 }); } catch (e) { return '£' + n; } }
+function fpHJParseAmount(v) { const n = parseFloat(String(v == null ? '' : v).replace(/[^0-9.]/g, '')); return isFinite(n) && n >= 0 ? Math.round(n * 100) / 100 : null; }
+function fpHJQuotes(j) { return Array.isArray(j.quotes) ? j.quotes : []; }
+function fpHJExtrasHtml(j, id) {
+    const quotes = fpHJQuotes(j);
+    const amounts = quotes.map(q => Number(q.amount)).filter(n => isFinite(n));
+    const lowest = amounts.length > 1 ? Math.min.apply(null, amounts) : null;
+    const name = String(j.tradesman || '').trim(), phone = String(j.tradesmanPhone || '').trim();
+    const tel = phone.replace(/[^0-9+]/g, '');
+    const tradesLabel = name ? '🔧 ' + escapeToolText(name) : '🔧 Add tradesman';
+    const rows = quotes.map(q => {
+        const qid = fpSafeId(q.id);
+        const amt = isFinite(Number(q.amount)) && q.amount !== '' && q.amount != null ? fpHJMoney(q.amount) : 'No amount';
+        return `<div class="hj-quote"><div class="hj-quote-main"><strong>${escapeToolText(amt)}</strong>${lowest !== null && Number(q.amount) === lowest ? '<em>Lowest</em>' : ''}<span>${escapeToolText([q.from, q.note].filter(Boolean).join(' · '))}</span></div><button type="button" class="todo-edit-btn" onclick="fpHJQuoteEdit('${id}','${qid}')" aria-label="Edit quote" title="Edit">✏️</button></div>`;
+    }).join('');
+    return `<div class="hj-extra">
+        <div class="hj-btnrow">
+            <button type="button" class="hj-chipbtn" onclick="fpHJTradesman('${id}')">${tradesLabel}</button>
+            ${tel ? `<a class="hj-chipbtn hj-tradesman-link" href="tel:${escapeToolText(tel)}" style="display:inline-flex;align-items:center;text-decoration:none;">📞 ${escapeToolText(phone)}</a>` : ''}
+            <button type="button" class="hj-chipbtn" onclick="fpHJQuoteEdit('${id}','')">＋ Add quote</button>
+        </div>
+        ${rows}
+    </div>`;
+}
+async function fpHJTradesman(id) {
+    const j = fpHJFind(id); if (!j || !fpHJCanEdit()) return;
+    const r = await fpDialog.form('Tradesman', [
+        { key: 'name', label: 'Name or company', value: j.tradesman || '', maxLength: 80 },
+        { key: 'phone', label: 'Phone (optional)', type: 'tel', value: j.tradesmanPhone || '', maxLength: 30 }
+    ], { okLabel: 'Save', deleteLabel: (j.tradesman || j.tradesmanPhone) ? 'Remove' : '' });
+    if (!r) return;
+    if (r.__delete) { j.tradesman = ''; j.tradesmanPhone = ''; }
+    else { j.tradesman = String(r.name || '').trim().slice(0, 80); j.tradesmanPhone = String(r.phone || '').trim().slice(0, 30); }
+    saveData(); renderHouseJobs();
+}
+async function fpHJQuoteEdit(id, qid) {
+    const j = fpHJFind(id); if (!j || !fpHJCanEdit()) return;
+    const quotes = fpHJQuotes(j);
+    const q = qid ? quotes.find(x => String(x.id) === String(qid)) : null;
+    if (qid && !q) return;
+    const r = await fpDialog.form(q ? 'Edit quote' : 'Add quote', [
+        { key: 'amount', label: 'Amount (£)', value: q && q.amount != null && q.amount !== '' ? String(q.amount) : '', maxLength: 12 },
+        { key: 'from', label: 'Who quoted', value: q ? (q.from || '') : (j.tradesman || ''), maxLength: 80 },
+        { key: 'note', label: 'Note (optional)', value: q ? (q.note || '') : '', maxLength: 120 }
+    ], { okLabel: 'Save', deleteLabel: q ? 'Delete' : '' });
+    if (!r) return;
+    if (r.__delete) {
+        j.quotes = quotes.filter(x => String(x.id) !== String(qid));
+    } else {
+        const amount = fpHJParseAmount(r.amount);
+        if (amount === null) { showToast('Please enter the quote amount'); return; }
+        const rec = { id: q ? q.id : (crypto.randomUUID ? crypto.randomUUID() : String(Date.now()) + Math.random().toString(36).slice(2, 7)), amount, from: String(r.from || '').trim().slice(0, 80), note: String(r.note || '').trim().slice(0, 120) };
+        j.quotes = q ? quotes.map(x => String(x.id) === String(qid) ? rec : x) : quotes.concat(rec);
+    }
+    saveData(); renderHouseJobs();
 }
 function fpHJAdd() {
     const input = document.getElementById('house-job-input');
@@ -9561,7 +9629,7 @@ function fpFamilyPhotoView() {
     box.append(img, row); document.body.appendChild(box);
 }
 Object.assign(window, { fpFamilyPhotoChosen, fpFamilyPhotoPick, fpFamilyPhotoView, fpRenderFamilyPhoto });
-Object.assign(window, { fpHJAdd, fpHJToggle, fpHJEdit, fpHJDelete, fpHJPick, fpHJFilesChosen, fpHJView, renderHouseJobs });
+Object.assign(window, { fpHJTradesman, fpHJQuoteEdit, fpHJAdd, fpHJToggle, fpHJEdit, fpHJDelete, fpHJPick, fpHJFilesChosen, fpHJView, renderHouseJobs });
 
 function renderAllViews() {
     setCalendarPage(calendarPageMode);
