@@ -64,7 +64,7 @@ body {
     backdrop-filter: blur(14px);
     padding: 8px 12px;
     display: grid;
-    grid-template-columns: auto 1fr auto;
+    grid-template-columns: minmax(max-content,1fr) minmax(0,auto) minmax(max-content,1fr);
     align-items: center;
     gap: 6px;
 }
@@ -2395,20 +2395,24 @@ html[data-theme="dark"] .bottom-nav .nav-item:not(.active){color:var(--nav-inact
 .hj-title{flex:1;min-width:0;font-weight:700;font-size:.95rem;overflow-wrap:anywhere;line-height:1.35;padding-top:2px}
 .hj-item.done .hj-title{text-decoration:line-through;color:var(--muted);opacity:.7}
 .hj-notes{font-size:.85rem;color:var(--muted);white-space:pre-wrap;overflow-wrap:anywhere;margin-left:36px}
-.hj-photos{display:flex;flex-wrap:wrap;gap:8px;margin-left:36px;align-items:center}
-.hj-thumb{width:72px;height:72px;border-radius:10px;object-fit:cover;border:1px solid var(--border);cursor:pointer;background:#edf3f0;display:block;padding:0}
-.hj-addpic{min-height:44px;padding:0 12px;border:1px dashed var(--accent);border-radius:10px;background:transparent;color:var(--accent);font:inherit;font-size:.85rem;font-weight:700;cursor:pointer}
+.hj-photos{display:flex;flex-wrap:nowrap;gap:8px;margin-left:36px;align-items:center;overflow-x:auto;padding-bottom:2px;-webkit-overflow-scrolling:touch}
+.hj-thumb{flex:none;width:72px;height:72px;border-radius:12px;object-fit:cover;border:1px solid var(--border);cursor:pointer;background:#edf3f0;display:block;padding:0}
+.hj-addpic{flex:none;width:72px;height:72px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:0;border:1.5px dashed var(--accent);border-radius:12px;background:transparent;color:var(--accent);font:inherit;font-size:.68rem;font-weight:700;line-height:1.1;cursor:pointer;touch-action:manipulation}
+.hj-addpic span:first-child{font-size:1.25rem}
 .hj-addpic:disabled{opacity:.5}
-.hj-extra{display:flex;flex-direction:column;gap:6px;margin-left:36px}
-.hj-btnrow{display:flex;flex-wrap:wrap;gap:8px}
-.hj-chipbtn{min-height:44px;padding:0 12px;border:1px solid var(--border,#dce8e2);border-radius:10px;background:transparent;color:var(--text);font:inherit;font-size:.85rem;font-weight:700;cursor:pointer;text-align:left;overflow-wrap:anywhere;touch-action:manipulation}
-.hj-quote{display:flex;align-items:center;gap:8px;padding:6px 0;border-top:1px solid var(--border,#e7eeea)}
-.hj-quote-main{flex:1;min-width:0;font-size:.85rem;line-height:1.35;overflow-wrap:anywhere}
-.hj-quote-main strong{font-size:.95rem}
-.hj-quote-main span{display:block;color:var(--muted)}
-.hj-quote-main em{font-style:normal;font-size:.72rem;font-weight:800;color:var(--ok-text,#2f7d5b);margin-left:6px}
-.hj-quote .todo-edit-btn{flex:none}
-.hj-tradesman-link{color:var(--accent);font-weight:700}
+.hj-more{flex:none;min-width:44px;min-height:44px;margin:-6px -8px -6px 0;border:0;background:transparent;color:var(--muted);font-size:1.3rem;font-weight:800;line-height:1;cursor:pointer;border-radius:50%;touch-action:manipulation}
+.hj-more:active{background:rgba(15,23,25,.08)}
+.hj-pills{display:flex;flex-wrap:wrap;gap:8px;margin-left:36px}
+.hj-pill{display:inline-flex;align-items:center;max-width:100%;min-height:44px;border:1px solid #cfe2d8;border-radius:9999px;background:#eaf3ee;color:var(--text);font:inherit;font-size:.85rem;font-weight:700;overflow:hidden}
+.hj-pill-btn{display:inline-flex;align-items:center;gap:4px;min-height:44px;padding:0 14px;border:0;background:transparent;color:inherit;font:inherit;cursor:pointer;min-width:0;white-space:nowrap;touch-action:manipulation}
+.hj-pill-btn .hj-pill-text{overflow:hidden;text-overflow:ellipsis;max-width:42vw}
+.hj-pill-call{display:inline-flex;align-items:center;justify-content:center;min-width:44px;min-height:44px;border-left:1px solid #cfe2d8;text-decoration:none;color:inherit;font-size:.95rem}
+html[data-theme="dark"] .hj-pill{background:var(--surface-2,#223137);border-color:var(--border)}
+html[data-theme="dark"] .hj-pill-call{border-left-color:var(--border)}
+.hj-menu{position:fixed;z-index:10002;min-width:170px;padding:6px;border:1px solid var(--border,#dce8e2);border-radius:14px;background:var(--card,#fff);box-shadow:0 10px 30px rgba(15,23,25,.18)}
+.hj-menu button{display:block;width:100%;min-height:44px;padding:0 12px;border:0;border-radius:10px;background:transparent;color:var(--text);font:inherit;font-size:.9rem;font-weight:700;text-align:left;cursor:pointer}
+.hj-menu button:active{background:rgba(15,23,25,.07)}
+.hj-menu .hj-menu-danger{color:var(--danger-text,#b3261e)}
 .hj-lightbox{position:fixed;inset:0;z-index:10001;background:rgba(10,18,20,.92);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:16px}
 .hj-lightbox img{max-width:100%;max-height:78vh;border-radius:8px;object-fit:contain}
 .hj-lightbox .hj-lb-actions{display:flex;gap:10px}
@@ -2486,7 +2490,7 @@ html[data-theme="dark"] .hj-item{background:var(--surface-2)!important;border-co
           </form>
           <div class="auth-message" id="auth-message" role="status" aria-live="polite"></div>
           <button class="auth-secondary" type="button" onclick="window.fpShowChildGate()">Child joining a family?</button>
-          <p class="auth-small" id="auth-version-label">Version 2.59 · build 2026-12-13.2</p>
+          <p class="auth-small" id="auth-version-label">Version 2.60 · build 2026-12-13.3</p>
           <p class="auth-small">Each adult or family member has their own account. Signing in with Google skips the email check. If you use an email and password instead, verify your email first. Then create a household or join one with an invitation code.</p>
         </div>
 
@@ -2746,7 +2750,6 @@ html[data-theme="dark"] .hj-item{background:var(--surface-2)!important;border-co
                 <path d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z"/>
             </svg>
         <span id="requests-badge" class="req-badge" hidden>0</span></button>
-        <button class="top-add-btn" onclick="toggleQuickAddModal()" title="Add Event / Item" aria-label="Add">+</button>
     </div>
 
     <div class="header-center" onclick="showView('dashboard', document.getElementById('nav-btn-home'))">
@@ -3101,10 +3104,10 @@ html[data-theme="dark"] .hj-item{background:var(--surface-2)!important;border-co
         </section>
         <section id="house-jobs-panel" class="compact-scoped-card">
             <div class="todo-scoped-title">🏠 House jobs</div>
-            <p class="tool-note" style="margin:0 0 8px;">Bigger projects. Attach up to 6 pictures per job for reference, such as a design or inspiration photo.</p>
+            <p class="tool-note" style="margin:0 0 8px;">Bigger projects. Attach up to 6 photos for reference.</p>
             <div class="compact-scoped-add-group">
                 <input type="text" id="house-job-input" class="compact-scoped-input" placeholder="e.g. Small bedroom refit" maxlength="120" enterkeyhint="done" onkeydown="if(event.key==='Enter') fpHJAdd()">
-                <button class="compact-scoped-add-btn" onclick="fpHJAdd()" aria-label="Add house job">+</button>
+                <button class="compact-scoped-add-btn" onclick="fpHJAdd()" aria-label="Add house job" style="font-size:.9rem;">+ Add job</button>
             </div>
             <div id="house-jobs-list" class="list-container"></div>
             <input type="file" id="house-job-file" accept="image/*" multiple hidden onchange="fpHJFilesChosen(event)">
@@ -3212,7 +3215,7 @@ html[data-theme="dark"] .hj-item{background:var(--surface-2)!important;border-co
     <!-- Account page -->
     <div id="view-account" class="view">
         <section class="card acct-head">
-            <div class="acct-head-text"><div class="card-title">⚙️ Account</div><p class="tool-note" id="app-version-label">Version 2.59 · build 2026-12-13.2</p></div>
+            <div class="acct-head-text"><div class="card-title">⚙️ Account</div><p class="tool-note" id="app-version-label">Version 2.60 · build 2026-12-13.3</p></div>
             <button type="button" class="tool-btn secondary acct-signout" onclick="fpSignOut()">Sign out</button>
         </section>
 <div class="calendar-main-tabs" role="tablist" aria-label="Account sections" id="account-tabs">
@@ -5318,7 +5321,7 @@ async function fpApproveJoinRequest(uid,approve){
 }
 window.fpApproveJoinRequest=fpApproveJoinRequest;
 
-const FP_VERSION='2.59',FP_BUILD='2026-12-13.2';
+const FP_VERSION='2.60',FP_BUILD='2026-12-13.3';
 // ================= Problem log =================
 // Keeps the last 50 problems on this phone. Adults also send a short note (error text and screen name only,
 // never lists, names of entries or email addresses) so the household owner can see what is going wrong.
@@ -9381,12 +9384,11 @@ function renderHouseJobs() {
             <div class="hj-top">
                 <input type="checkbox" class="compact-scoped-checkbox" ${j.done ? 'checked' : ''} onchange="fpHJToggle('${id}')" aria-label="Mark house job done">
                 <span class="hj-title">${escapeToolText(j.title || '')}</span>
-                <button type="button" class="todo-edit-btn" onclick="fpHJEdit('${id}')" aria-label="Edit house job" title="Edit">✏️</button>
-                <button type="button" class="action-btn delete-btn" onclick="fpHJDelete('${id}')" aria-label="Delete house job">✕</button>
+                <button type="button" class="hj-more" onclick="fpHJMenu(event,'${id}')" aria-label="More options" aria-haspopup="menu">⋮</button>
             </div>
             ${j.notes ? `<div class="hj-notes">${escapeToolText(j.notes)}</div>` : ''}
-            ${fpHJExtrasHtml(j, id)}
-            <div class="hj-photos">${thumbs}${photos.length < FP_HJ_MAX_PHOTOS ? `<button type="button" class="hj-addpic" onclick="fpHJPick('${id}')">📷 ${photos.length ? 'Add another' : 'Add picture'}</button>` : ''}</div>
+            ${fpHJPillsHtml(j, id)}
+            <div class="hj-photos">${thumbs}${photos.length < FP_HJ_MAX_PHOTOS ? `<button type="button" class="hj-addpic" onclick="fpHJPick('${id}')"><span aria-hidden="true">📷</span><span>Add photo</span></button>` : ''}</div>
         </div>`;
     }).join('');
 }
@@ -9394,30 +9396,75 @@ function renderHouseJobs() {
 function fpHJMoney(n) { try { return Number(n).toLocaleString('en-GB', { style: 'currency', currency: 'GBP', minimumFractionDigits: Number(n) % 1 ? 2 : 0 }); } catch (e) { return '£' + n; } }
 function fpHJParseAmount(v) { const n = parseFloat(String(v == null ? '' : v).replace(/[^0-9.]/g, '')); return isFinite(n) && n >= 0 ? Math.round(n * 100) / 100 : null; }
 function fpHJQuotes(j) { return Array.isArray(j.quotes) ? j.quotes : []; }
-function fpHJExtrasHtml(j, id) {
-    const quotes = fpHJQuotes(j);
-    const amounts = quotes.map(q => Number(q.amount)).filter(n => isFinite(n));
-    const lowest = amounts.length > 1 ? Math.min.apply(null, amounts) : null;
+function fpHJPillsHtml(j, id) {
     const name = String(j.tradesman || '').trim(), phone = String(j.tradesmanPhone || '').trim();
     const tel = phone.replace(/[^0-9+]/g, '');
-    const tradesLabel = name ? '🔧 ' + escapeToolText(name) : '🔧 Add tradesman';
-    const rows = quotes.map(q => {
-        const qid = fpSafeId(q.id);
-        const amt = isFinite(Number(q.amount)) && q.amount !== '' && q.amount != null ? fpHJMoney(q.amount) : 'No amount';
-        return `<div class="hj-quote"><div class="hj-quote-main"><strong>${escapeToolText(amt)}</strong>${lowest !== null && Number(q.amount) === lowest ? '<em>Lowest</em>' : ''}<span>${escapeToolText([q.from, q.note].filter(Boolean).join(' · '))}</span></div><button type="button" class="todo-edit-btn" onclick="fpHJQuoteEdit('${id}','${qid}')" aria-label="Edit quote" title="Edit">✏️</button></div>`;
-    }).join('');
-    return `<div class="hj-extra">
-        <div class="hj-btnrow">
-            <button type="button" class="hj-chipbtn" onclick="fpHJTradesman('${id}')">${tradesLabel}</button>
-            ${tel ? `<a class="hj-chipbtn hj-tradesman-link" href="tel:${escapeToolText(tel)}" style="display:inline-flex;align-items:center;text-decoration:none;">📞 ${escapeToolText(phone)}</a>` : ''}
-            <button type="button" class="hj-chipbtn" onclick="fpHJQuoteEdit('${id}','')">＋ Add quote</button>
-        </div>
-        ${rows}
-    </div>`;
+    let trade;
+    if (name || phone) {
+        const label = name || 'Tradesperson';
+        trade = `<span class="hj-pill"><button type="button" class="hj-pill-btn" onclick="fpHJTradesman('${id}')" aria-label="Edit tradesperson ${escapeToolText(label)}">🔧 <span class="hj-pill-text">${escapeToolText(label)}</span></button>${tel ? `<a class="hj-pill-call" href="tel:${escapeToolText(tel)}" aria-label="Call ${escapeToolText(label)}">📞</a>` : ''}</span>`;
+    } else {
+        trade = `<span class="hj-pill"><button type="button" class="hj-pill-btn" onclick="fpHJTradesman('${id}')">🔧 + Tradesperson</button></span>`;
+    }
+    const quotes = fpHJQuotes(j), amounts = quotes.map(q => Number(q.amount)).filter(n => isFinite(n));
+    let quote;
+    if (!quotes.length) {
+        quote = `<span class="hj-pill"><button type="button" class="hj-pill-btn" onclick="fpHJQuoteEdit('${id}','')">📄 + Quote</button></span>`;
+    } else {
+        const lo = Math.min.apply(null, amounts), hi = Math.max.apply(null, amounts);
+        const label = quotes.length === 1 || lo === hi && quotes.length === 1 ? fpHJMoney(lo) : `${quotes.length} quotes · ${lo === hi ? fpHJMoney(lo) : fpHJMoney(lo) + '–' + fpHJMoney(hi)}`;
+        quote = `<span class="hj-pill"><button type="button" class="hj-pill-btn" onclick="fpHJQuotes_open('${id}')">💷 <span class="hj-pill-text">${escapeToolText(label)}</span></button></span>`;
+    }
+    return `<div class="hj-pills">${trade}${quote}</div>`;
+}
+async function fpHJQuotes_open(id) {
+    const j = fpHJFind(id); if (!j) return;
+    const quotes = fpHJQuotes(j);
+    if (!quotes.length) { fpHJQuoteEdit(id, ''); return; }
+    const amounts = quotes.map(q => Number(q.amount)).filter(n => isFinite(n));
+    const lo = amounts.length > 1 ? Math.min.apply(null, amounts) : null;
+    const opts = quotes.map(q => ({ value: String(q.id), label: [fpHJMoney(q.amount), q.from, q.note].filter(Boolean).join(' · ') + (lo !== null && Number(q.amount) === lo ? ' (lowest)' : '') }));
+    opts.push({ value: '__add', label: '＋ Add another quote' });
+    const pick = await fpDialog.choose('Quotes', opts, null);
+    if (!pick) return;
+    fpHJQuoteEdit(id, pick === '__add' ? '' : pick);
+}
+let fpHJMenuEl = null;
+function fpHJMenuClose() {
+    if (!fpHJMenuEl) return;
+    fpHJMenuEl.remove(); fpHJMenuEl = null;
+    document.removeEventListener('pointerdown', fpHJMenuOutside, true);
+    document.removeEventListener('keydown', fpHJMenuKey, true);
+    window.removeEventListener('scroll', fpHJMenuClose, true);
+    window.removeEventListener('resize', fpHJMenuClose);
+}
+function fpHJMenuOutside(ev) { if (fpHJMenuEl && !fpHJMenuEl.contains(ev.target)) fpHJMenuClose(); }
+function fpHJMenuKey(ev) { if (ev.key === 'Escape') fpHJMenuClose(); }
+function fpHJMenu(ev, id) {
+    ev.stopPropagation();
+    const wasOpenFor = fpHJMenuEl && fpHJMenuEl.dataset.job === String(id);
+    fpHJMenuClose();
+    if (wasOpenFor) return;
+    const btn = ev.currentTarget, r = btn.getBoundingClientRect();
+    const m = document.createElement('div'); m.className = 'hj-menu'; m.setAttribute('role', 'menu'); m.dataset.job = String(id);
+    const edit = document.createElement('button'); edit.type = 'button'; edit.setAttribute('role', 'menuitem'); edit.textContent = 'Edit title';
+    edit.onclick = () => { fpHJMenuClose(); fpHJEdit(id); };
+    const del = document.createElement('button'); del.type = 'button'; del.setAttribute('role', 'menuitem'); del.className = 'hj-menu-danger'; del.textContent = 'Delete job';
+    del.onclick = () => { fpHJMenuClose(); fpHJDelete(id); };
+    m.append(edit, del); document.body.appendChild(m);
+    const w = m.offsetWidth, h = m.offsetHeight;
+    let top = r.bottom + 4; if (top + h > window.innerHeight - 8) top = Math.max(8, r.top - h - 4);
+    m.style.top = top + 'px'; m.style.left = Math.max(8, Math.min(window.innerWidth - w - 8, r.right - w)) + 'px';
+    fpHJMenuEl = m;
+    document.addEventListener('pointerdown', fpHJMenuOutside, true);
+    document.addEventListener('keydown', fpHJMenuKey, true);
+    window.addEventListener('scroll', fpHJMenuClose, true);
+    window.addEventListener('resize', fpHJMenuClose);
+    edit.focus();
 }
 async function fpHJTradesman(id) {
     const j = fpHJFind(id); if (!j || !fpHJCanEdit()) return;
-    const r = await fpDialog.form('Tradesman', [
+    const r = await fpDialog.form('Tradesperson', [
         { key: 'name', label: 'Name or company', value: j.tradesman || '', maxLength: 80 },
         { key: 'phone', label: 'Phone (optional)', type: 'tel', value: j.tradesmanPhone || '', maxLength: 30 }
     ], { okLabel: 'Save', deleteLabel: (j.tradesman || j.tradesmanPhone) ? 'Remove' : '' });
@@ -9467,19 +9514,17 @@ async function fpHJEdit(id) {
     j.title = t; j.notes = String(r.notes || '').trim();
     saveData(); renderHouseJobs();
 }
-async function fpHJDelete(id) {
+function fpHJDelete(id) {
     const j = fpHJFind(id); if (!j || !fpHJCanEdit()) return;
-    const photos = fpHJPhotos(id);
-    if (!photos.length) {
-        fpUndoRemove(() => houseJobsData, houseJobsData.indexOf(j), renderHouseJobs, 'House job removed');
-        return;
-    }
-    const ok = await fpDialog.confirm(`Delete “${j.title}” and its ${photos.length} picture${photos.length === 1 ? '' : 's'}? This cannot be undone.`, { title: 'Delete house job', okLabel: 'Delete', danger: true });
-    if (!ok) return;
-    houseJobsData.splice(houseJobsData.indexOf(j), 1);
+    const idx = houseJobsData.indexOf(j), photos = fpHJPhotos(id);
+    houseJobsData.splice(idx, 1);
     houseJobPhotosData = houseJobPhotosData.filter(p => String(p.jobId) !== String(id));
     saveData(); renderHouseJobs();
-    showToast('House job deleted');
+    showUndoToast('House job deleted', () => {
+        houseJobsData.splice(Math.min(idx, houseJobsData.length), 0, j);
+        houseJobPhotosData = houseJobPhotosData.concat(photos);
+        saveData(); renderHouseJobs();
+    });
 }
 function fpHJPick(id) {
     if (!fpHJCanEdit()) return;
@@ -9629,7 +9674,7 @@ function fpFamilyPhotoView() {
     box.append(img, row); document.body.appendChild(box);
 }
 Object.assign(window, { fpFamilyPhotoChosen, fpFamilyPhotoPick, fpFamilyPhotoView, fpRenderFamilyPhoto });
-Object.assign(window, { fpHJTradesman, fpHJQuoteEdit, fpHJAdd, fpHJToggle, fpHJEdit, fpHJDelete, fpHJPick, fpHJFilesChosen, fpHJView, renderHouseJobs });
+Object.assign(window, { fpHJMenu, fpHJQuotes_open, fpHJTradesman, fpHJQuoteEdit, fpHJAdd, fpHJToggle, fpHJEdit, fpHJDelete, fpHJPick, fpHJFilesChosen, fpHJView, renderHouseJobs });
 
 function renderAllViews() {
     setCalendarPage(calendarPageMode);
