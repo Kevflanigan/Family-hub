@@ -2442,6 +2442,8 @@ html[data-theme="dark"] .hj-pill-call{border-left-color:var(--border)}
 .hol-row-note{font-size:.8rem;color:var(--muted);overflow-wrap:anywhere}
 .hol-ico{flex:none;display:inline-flex;align-items:center;justify-content:center;min-width:40px;min-height:44px;text-decoration:none;font-size:1.05rem}
 .hol-row .todo-edit-btn{flex:none}
+.hol-pick{flex:none;min-height:44px;padding:0 14px;border:1px solid #cfe2d8;border-radius:9999px;background:#eaf3ee;color:var(--text);font:inherit;font-size:.82rem;font-weight:800;cursor:pointer;touch-action:manipulation}
+html[data-theme="dark"] .hol-pick{background:var(--surface-2,#223137);border-color:var(--border)}
 html[data-theme="dark"] .hol-thumb,html[data-theme="dark"] .hol-chip,html[data-theme="dark"] .hol-n,html[data-theme="dark"] .hol-hero{background:var(--surface-2,#223137)}
 .hj-lightbox{position:fixed;inset:0;z-index:10001;background:rgba(10,18,20,.92);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:16px}
 .hj-lightbox img{max-width:100%;max-height:78vh;border-radius:8px;object-fit:contain}
@@ -2520,7 +2522,7 @@ html[data-theme="dark"] .hj-item{background:var(--surface-2)!important;border-co
           </form>
           <div class="auth-message" id="auth-message" role="status" aria-live="polite"></div>
           <button class="auth-secondary" type="button" onclick="window.fpShowChildGate()">Child joining a family?</button>
-          <p class="auth-small" id="auth-version-label">Version 2.61 · build 2026-12-13.4</p>
+          <p class="auth-small" id="auth-version-label">Version 2.62 · build 2026-12-13.5</p>
           <p class="auth-small">Each adult or family member has their own account. Signing in with Google skips the email check. If you use an email and password instead, verify your email first. Then create a household or join one with an invitation code.</p>
         </div>
 
@@ -3250,7 +3252,7 @@ html[data-theme="dark"] .hj-item{background:var(--surface-2)!important;border-co
     <!-- Account page -->
     <div id="view-account" class="view">
         <section class="card acct-head">
-            <div class="acct-head-text"><div class="card-title">⚙️ Account</div><p class="tool-note" id="app-version-label">Version 2.61 · build 2026-12-13.4</p></div>
+            <div class="acct-head-text"><div class="card-title">⚙️ Account</div><p class="tool-note" id="app-version-label">Version 2.62 · build 2026-12-13.5</p></div>
             <button type="button" class="tool-btn secondary acct-signout" onclick="fpSignOut()">Sign out</button>
         </section>
 <div class="calendar-main-tabs" role="tablist" aria-label="Account sections" id="account-tabs">
@@ -5356,7 +5358,7 @@ async function fpApproveJoinRequest(uid,approve){
 }
 window.fpApproveJoinRequest=fpApproveJoinRequest;
 
-const FP_VERSION='2.61',FP_BUILD='2026-12-13.4';
+const FP_VERSION='2.62',FP_BUILD='2026-12-13.5';
 // ================= Problem log =================
 // Keeps the last 50 problems on this phone. Adults also send a short note (error text and screen name only,
 // never lists, names of entries or email addresses) so the household owner can see what is going wrong.
@@ -9711,9 +9713,9 @@ Object.assign(window, { fpFamilyPhotoChosen, fpFamilyPhotoPick, fpFamilyPhotoVie
 // Cover pictures use the household's synced picture store, like house-job pictures.
 const FP_HOL_SECTIONS = [
     { key: 'hotels', one: 'hotel', icon: '🏨', title: 'Hotels to consider', ph: 'Add a hotel…', tick: 'Booked', price: true },
-    { key: 'sights', one: 'sight', icon: '🏛️', title: 'Sights to see', ph: 'Add a sight…', tick: 'Done' },
-    { key: 'food', one: 'restaurant', icon: '🍽️', title: 'Restaurants & food', ph: 'Add a restaurant or dish…', tick: 'Tried' },
-    { key: 'activities', one: 'activity', icon: '🎟️', title: 'Activities', ph: 'Add an activity…', tick: 'Booked' }
+    { key: 'sights', one: 'sight', icon: '🏛️', title: 'Sights to see', ph: 'Add a sight…', tick: 'Done', day: true },
+    { key: 'food', one: 'restaurant', icon: '🍽️', title: 'Restaurants & food', ph: 'Add a restaurant or dish…', tick: 'Tried', day: true },
+    { key: 'activities', one: 'activity', icon: '🎟️', title: 'Activities', ph: 'Add an activity…', tick: 'Booked', day: true }
 ];
 let fpHolOpen = null, fpHolPhotoFor = null;
 function fpHolList() { return (destinationsData.places || []).filter(p => p && p.kind === 'holiday'); }
@@ -9731,9 +9733,16 @@ function fpHolFmt(iso, withYear) {
     const d = new Date(String(iso) + 'T00:00:00'); if (isNaN(d)) return '';
     return d.toLocaleDateString('en-GB', Object.assign({ day: 'numeric', month: 'short' }, withYear ? { year: 'numeric' } : {}));
 }
+function fpHolOptions(h) { return Array.isArray(h.dateOptions) ? h.dateOptions.filter(o => o && o.start) : []; }
+function fpHolRangeText(o) { return o.end && o.end !== o.start ? fpHolFmt(o.start) + ' – ' + fpHolFmt(o.end, true) : fpHolFmt(o.start, true); }
+function fpHolDay(iso) { const d = new Date(String(iso) + 'T00:00:00'); return isNaN(d) ? '' : d.toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' }); }
+function fpHolValidDate(v) { return /^\d{4}-\d{2}-\d{2}$/.test(v || '') ? v : ''; }
 function fpHolWhen(h) {
     if (h.start && h.end) return fpHolFmt(h.start) + ' – ' + fpHolFmt(h.end, true);
-    return fpHolFmt(h.start || h.end, true);
+    if (h.start || h.end) return fpHolFmt(h.start || h.end, true);
+    const o = fpHolOptions(h);
+    if (!o.length) return '';
+    return 'Possible: ' + o.slice(0, 2).map(fpHolRangeText).join(' or ') + (o.length > 2 ? ' +' + (o.length - 2) + ' more' : '');
 }
 function fpHolCountdown(h) {
     const today = fpIsoToday(), s = h.start, e = h.end || h.start;
@@ -9778,13 +9787,14 @@ function fpHolListHtml() {
 }
 function fpHolSectionHtml(h, sec) {
     const hid = fpSafeId(h.id), arr = Array.isArray(h[sec.key]) ? h[sec.key] : [];
-    const rows = arr.map(it => {
+    const shown = sec.day ? arr.slice().sort((a, b) => String(a.date || '9999').localeCompare(String(b.date || '9999'))) : arr;
+    const rows = shown.map(it => {
         const eid = fpSafeId(it.id), url = fpBucketCleanUrl(it.url);
         const q = encodeURIComponent([it.name, h.title].filter(Boolean).join(' '));
         const nm = escapeToolText(it.name || '');
         return `<div class="hol-row${it.done ? ' done' : ''}">
             <input type="checkbox" class="compact-scoped-checkbox" ${it.done ? 'checked' : ''} onchange="fpHolTick('${hid}','${sec.key}','${eid}')" aria-label="${escapeToolText(sec.tick)}: ${nm}">
-            <div class="hol-row-main"><span class="hol-row-name">${nm}</span>${it.price ? `<span class="hol-price">${escapeToolText(it.price)}</span>` : ''}${it.note ? `<span class="hol-row-note">${escapeToolText(it.note)}</span>` : ''}</div>
+            <div class="hol-row-main"><span class="hol-row-name">${nm}</span>${it.price ? `<span class="hol-price">${escapeToolText(it.price)}</span>` : ''}${it.date ? `<span class="hol-price">📅 ${escapeToolText(fpHolDay(it.date))}</span>` : ''}${it.note ? `<span class="hol-row-note">${escapeToolText(it.note)}</span>` : ''}</div>
             <a class="hol-ico" href="https://www.google.com/maps/search/?api=1&amp;query=${q}" target="_blank" rel="noopener noreferrer" aria-label="Find ${nm} on a map">📍</a>
             ${url ? `<a class="hol-ico" href="${escapeToolText(url)}" target="_blank" rel="noopener noreferrer" aria-label="Open link for ${nm}">🔗</a>` : ''}
             <button type="button" class="todo-edit-btn" onclick="fpHolEditItem('${hid}','${sec.key}','${eid}')" aria-label="Edit ${nm}" title="Edit">✏️</button>
@@ -9797,6 +9807,22 @@ function fpHolSectionHtml(h, sec) {
             <input type="text" id="hol-add-${sec.key}" data-keep class="places-scoped-input" placeholder="${escapeToolText(sec.ph)}" maxlength="100" enterkeyhint="done" onkeydown="if(event.key==='Enter')fpHolAddItem('${hid}','${sec.key}')">
             <button type="button" class="places-scoped-add-btn" onclick="fpHolAddItem('${hid}','${sec.key}')">+ Add</button>
         </div>
+    </section>`;
+}
+function fpHolDatesHtml(h) {
+    const id = fpSafeId(h.id), opts = fpHolOptions(h);
+    const rows = opts.map(o => {
+        const oid = fpSafeId(o.id), chosen = h.start === o.start && (h.end || '') === (o.end || '');
+        return `<div class="hol-row${chosen ? ' done' : ''}">
+            <div class="hol-row-main"><span class="hol-row-name">${escapeToolText(fpHolRangeText(o))}</span>${chosen ? '<span class="hol-price">✔ Chosen</span>' : ''}</div>
+            ${chosen ? '' : `<button type="button" class="hol-pick" onclick="fpHolPickDates('${id}','${oid}')">Choose</button>`}
+            <button type="button" class="todo-edit-btn" onclick="fpHolEditDates('${id}','${oid}')" aria-label="Edit dates" title="Edit">✏️</button>
+        </div>`;
+    }).join('');
+    return `<section class="places-scoped-card">
+        <div class="places-scoped-title">📅 Possible dates${opts.length ? ` <span class="hol-n">${opts.length}</span>` : ''}</div>
+        ${rows || '<p class="tool-note" style="margin:0 0 8px;">Not sure when yet? Add the dates you are considering, then choose one.</p>'}
+        <button type="button" class="hol-hero-add" style="margin:8px 0 0;min-height:48px;" onclick="fpHolEditDates('${id}','')">+ Add possible dates</button>
     </section>`;
 }
 function fpHolDetailHtml(h) {
@@ -9813,6 +9839,7 @@ function fpHolDetailHtml(h) {
             <h3 class="hol-h">${escapeToolText(h.title || 'Trip')}</h3>
             <div class="hol-when">${escapeToolText(when || 'No dates yet')}${cd ? ` <span class="hol-chip">${escapeToolText(cd)}</span>` : ''}</div>
         </section>
+        ${fpHolDatesHtml(h)}
         <section class="places-scoped-card">
             <div class="places-scoped-title hol-notes-head"><span>📝 Notes</span><button type="button" class="todo-edit-btn" onclick="fpHolNotes('${id}')" aria-label="Edit notes" title="Edit">✏️</button></div>
             ${h.notes ? `<div class="hol-notes">${escapeToolText(h.notes)}</div>` : `<button type="button" class="hol-hero-add" style="margin:0;" onclick="fpHolNotes('${id}')">+ Add notes: dates, flights, who is coming…</button>`}
@@ -9831,14 +9858,52 @@ function fpRenderHolidays(fresh) {
 }
 function fpHolOpenTrip(id) { fpHolOpen = String(id); fpRenderHolidays(true); window.scrollTo({ top: 0 }); }
 function fpHolBack() { fpHolOpen = null; fpRenderHolidays(true); window.scrollTo({ top: 0 }); }
-function fpHolAdd() {
+async function fpHolAdd() {
     const i = document.getElementById('hol-new-title'), t = ((i && i.value) || '').trim();
     if (!t || !fpHolCanEdit()) return;
-    const h = { id: fpHolNewId(), kind: 'holiday', title: t.slice(0, 80), who: 'family', start: '', end: '', notes: '', hotels: [], sights: [], food: [], activities: [], createdAt: new Date().toISOString() };
+    const r = await fpDialog.form('New trip', [
+        { key: 'title', label: 'Destination', value: t, maxLength: 80 },
+        { key: 'start', label: 'Possible dates: from (optional)', type: 'date', value: '' },
+        { key: 'end', label: 'To (optional)', type: 'date', value: '' }
+    ], { okLabel: 'Add trip' });
+    if (!r || r.__delete) return;
+    const title = String(r.title || '').trim();
+    if (!title) { showToast('Please enter a destination'); return; }
+    let s = fpHolValidDate(r.start), e = fpHolValidDate(r.end);
+    if (!s && e) { s = e; e = ''; }
+    if (s && e && e < s) { const x = s; s = e; e = x; }
+    const h = { id: fpHolNewId(), kind: 'holiday', title: title.slice(0, 80), who: 'family', start: '', end: '', dateOptions: s ? [{ id: fpHolNewId(), start: s, end: e }] : [], notes: '', hotels: [], sights: [], food: [], activities: [], createdAt: new Date().toISOString() };
     destinationsData.places.push(h);
     if (i) i.value = '';
     saveData(); fpHolOpen = h.id; fpRenderHolidays(true); window.scrollTo({ top: 0 });
     showToast('Trip added');
+}
+async function fpHolEditDates(hid, oid) {
+    const h = fpHolFind(hid); if (!h || !fpHolCanEdit()) return;
+    const opts = Array.isArray(h.dateOptions) ? h.dateOptions : [];
+    const idx = oid ? opts.findIndex(x => String(x.id) === String(oid)) : -1;
+    if (oid && idx < 0) return;
+    const cur = idx >= 0 ? opts[idx] : null;
+    const r = await fpDialog.form(cur ? 'Edit possible dates' : 'Add possible dates', [
+        { key: 'start', label: 'From', type: 'date', value: cur ? cur.start || '' : '' },
+        { key: 'end', label: 'To (optional)', type: 'date', value: cur ? cur.end || '' : '' }
+    ], { okLabel: 'Save', deleteLabel: cur ? 'Delete' : '' });
+    if (!r) return;
+    if (r.__delete) { fpUndoRemove(() => h.dateOptions, idx, fpRenderHolidays, 'Dates removed'); return; }
+    let s = fpHolValidDate(r.start), e = fpHolValidDate(r.end);
+    if (!s && e) { s = e; e = ''; }
+    if (!s) { showToast('Please choose a start date'); return; }
+    if (e && e < s) { const x = s; s = e; e = x; }
+    if (!Array.isArray(h.dateOptions)) h.dateOptions = [];
+    if (cur) { cur.start = s; cur.end = e; } else h.dateOptions.push({ id: fpHolNewId(), start: s, end: e });
+    saveData(); fpRenderHolidays();
+}
+function fpHolPickDates(hid, oid) {
+    const h = fpHolFind(hid), o = h && fpHolOptions(h).find(x => String(x.id) === String(oid));
+    if (!o || !fpHolCanEdit()) return;
+    h.start = o.start; h.end = o.end || '';
+    saveData(); fpRenderHolidays();
+    showToast('Dates chosen');
 }
 async function fpHolEdit(id) {
     const h = fpHolFind(id); if (!h || !fpHolCanEdit()) return;
@@ -9897,6 +9962,7 @@ async function fpHolEditItem(hid, key, eid) {
     const it = arr[idx];
     const fields = [{ key: 'name', label: 'Name', value: it.name || '', maxLength: 100 }];
     if (sec.price) fields.push({ key: 'price', label: 'Price (optional)', value: it.price || '', maxLength: 40 });
+    if (sec.day) fields.push({ key: 'date', label: 'Day (optional)', type: 'date', value: it.date || '' });
     fields.push({ key: 'note', label: 'Note (optional)', value: it.note || '', maxLength: 200 }, { key: 'url', label: 'Link (optional)', type: 'url', value: it.url || '', maxLength: 300 });
     const r = await fpDialog.form('Edit ' + sec.one, fields, { okLabel: 'Save', deleteLabel: 'Delete' });
     if (!r) return;
@@ -9904,7 +9970,7 @@ async function fpHolEditItem(hid, key, eid) {
     const name = String(r.name || '').trim();
     if (!name) { showToast('Please enter a name'); return; }
     it.name = name.slice(0, 100); it.note = String(r.note || '').trim().slice(0, 200);
-    it.url = fpBucketCleanUrl(r.url); if (sec.price) it.price = String(r.price || '').trim().slice(0, 40);
+    it.url = fpBucketCleanUrl(r.url); if (sec.day) it.date = fpHolValidDate(r.date); if (sec.price) it.price = String(r.price || '').trim().slice(0, 40);
     saveData(); fpRenderHolidays();
 }
 function fpHolCoverPick(id) {
@@ -9952,7 +10018,7 @@ function fpHolCoverView(id) {
     );
     box.append(img, row); document.body.appendChild(box);
 }
-Object.assign(window, { fpRenderHolidays, fpHolOpenTrip, fpHolBack, fpHolAdd, fpHolEdit, fpHolNotes, fpHolAddItem, fpHolTick, fpHolEditItem, fpHolCoverPick, fpHolPhotoChosen, fpHolCoverView, setAddressPlacesView });
+Object.assign(window, { fpHolEditDates, fpHolPickDates, fpRenderHolidays, fpHolOpenTrip, fpHolBack, fpHolAdd, fpHolEdit, fpHolNotes, fpHolAddItem, fpHolTick, fpHolEditItem, fpHolCoverPick, fpHolPhotoChosen, fpHolCoverView, setAddressPlacesView });
 Object.assign(window, { fpHJMenu, fpHJQuotes_open, fpHJTradesman, fpHJQuoteEdit, fpHJAdd, fpHJToggle, fpHJEdit, fpHJDelete, fpHJPick, fpHJFilesChosen, fpHJView, renderHouseJobs });
 
 function renderAllViews() {
