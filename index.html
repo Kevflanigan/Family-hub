@@ -3083,7 +3083,7 @@ html[data-theme="dark"] .hj-item{background:var(--surface-2)!important;border-co
         </section>
         <section id="house-jobs-panel" class="compact-scoped-card">
             <div class="todo-scoped-title">🏠 House jobs</div>
-            <p class="tool-note" style="margin:0 0 8px;">Bigger projects. Attach pictures for reference, such as a design or inspiration photo.</p>
+            <p class="tool-note" style="margin:0 0 8px;">Bigger projects. Attach up to 6 pictures per job for reference, such as a design or inspiration photo.</p>
             <div class="compact-scoped-add-group">
                 <input type="text" id="house-job-input" class="compact-scoped-input" placeholder="e.g. Small bedroom refit" maxlength="120" enterkeyhint="done" onkeydown="if(event.key==='Enter') fpHJAdd()">
                 <button class="compact-scoped-add-btn" onclick="fpHJAdd()" aria-label="Add house job">+</button>
@@ -3347,7 +3347,6 @@ html[data-theme="dark"] .hj-item{background:var(--surface-2)!important;border-co
     <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
-    <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-storage-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-messaging-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-check-compat.js"></script>
 <script>
@@ -3745,6 +3744,7 @@ let destinationsData = fpSafeParse(localStorage.getItem('fam_destinations')) || 
 destinationsData.places = Array.isArray(destinationsData.places) ? destinationsData.places : [];
 let choresData = fpSafeParse(localStorage.getItem('fam_chores')) || [];
 let houseJobsData = fpSafeParse(localStorage.getItem('fam_housejobs')) || [];
+let houseJobPhotosData = [];   // pictures are synced to the household but never kept in local storage (too big)
 let parcelsData = fpSafeParse(localStorage.getItem('fam_parcels')) || [];
 let wishlistData = fpSafeParse(localStorage.getItem('fam_wishlist')) || [];
 let todosData = fpSafeParse(localStorage.getItem('fam_todos')) || [];
@@ -3992,7 +3992,7 @@ const FP_EXISTING_HOUSEHOLD_ID = 'WPUTr7S3VpT2rctN3kCD';
 const FP_SHARED_GROUPS = {
   finance: ['bills','monthlyBudgets','financeSettings','renewals','unplannedSpending'],
   planner: ['meals','calendar','handover','occasions'],
-  tasks: ['todos','chores','houseJobs'],
+  tasks: ['todos','chores','houseJobs','houseJobPhotos'],
   shopping: ['foodshop','familyshop','wishlist','parcels'],
   places: ['places','restaurants','cinema','home','addressBook'],
   ideas: ['ideas']
@@ -4045,13 +4045,13 @@ function fpIsOwnerOrParent(){ return !!fpMemberData && ['owner','parent'].includ
 function fpCanReadCategory(category){
   if (!fpHouseholdId || !fpMemberData) return false;
   if (fpIsOwnerOrParent()) return true;
-  const permission = fpMemberData.permissions && (fpMemberData.permissions[category] ?? (category==='houseJobs' ? fpMemberData.permissions.todos : undefined));
+  const permission = fpMemberData.permissions && (fpMemberData.permissions[category] ?? ((category==='houseJobs'||category==='houseJobPhotos') ? fpMemberData.permissions.todos : undefined));
   return permission === 'View only' || permission === 'Contribute';
 }
 function fpCanWriteCategory(category){
   if (!fpHouseholdId || !fpMemberData) return false;
   if (fpIsOwnerOrParent()) return true;
-  return !!fpMemberData.permissions && (fpMemberData.permissions[category] ?? (category==='houseJobs' ? fpMemberData.permissions.todos : undefined)) === 'Contribute';
+  return !!fpMemberData.permissions && (fpMemberData.permissions[category] ?? ((category==='houseJobs'||category==='houseJobPhotos') ? fpMemberData.permissions.todos : undefined)) === 'Contribute';
 }
 function fpEnsureItemId(category,item,index){
   if (category === 'meals') item.id = item.id || String(item.day || index).toLowerCase();
@@ -4067,6 +4067,7 @@ function fpGetCategoryItems(category){
   if(category==='familyshop') return familyShopData;
   if(category==='chores') return choresData;
   if(category==='houseJobs') return houseJobsData;
+  if(category==='houseJobPhotos') return houseJobPhotosData;
   if(category==='parcels') return parcelsData;
   if(category==='wishlist') return wishlistData;
   if(category==='todos') return todosData;
@@ -4102,6 +4103,7 @@ function fpSetCategoryItems(category,items){
   else if(category==='familyshop') familyShopData=items;
   else if(category==='chores'){choresData=items.slice();}
   else if(category==='houseJobs'){houseJobsData=items.slice();}
+  else if(category==='houseJobPhotos'){houseJobPhotosData=items.slice();}
   else if(category==='parcels') parcelsData=items.slice();
   else if(category==='wishlist') wishlistData=items;
   else if(category==='todos') todosData=items;
@@ -9247,18 +9249,21 @@ function exportFamilyPlanData(){const keys=Object.keys(localStorage).filter(k=>k
 async function importFamilyPlanData(e){const file=e.target.files?.[0];if(!file)return;try{const payload=JSON.parse(await file.text());if(payload.app!=='Family Plan'||!payload.data||typeof payload.data!=='object')throw new Error('This does not look like a Family Plan backup.');if(!(await fpDialog.confirm('Importing will update matching Family Plan data in this browser. Existing data keys not included in the backup will be kept. Export a backup first.',{title:'Import backup',okLabel:'Import'})))return;Object.entries(payload.data).forEach(([key,value])=>{if(/^fam_[a-z0-9_]+$/i.test(key))localStorage.setItem(key,typeof value==='string'?value:JSON.stringify(value));});mealsData=fpSafeParse(localStorage.getItem('fam_meals'))||mealsData;foodShopData=fpSafeParse(localStorage.getItem('fam_foodshop'))||[];familyShopData=fpSafeParse(localStorage.getItem('fam_familyshop'))||[];destinationsData=fpSafeParse(localStorage.getItem('fam_destinations'))||destinationsData;choresData=fpSafeParse(localStorage.getItem('fam_chores'))||[];wishlistData=fpSafeParse(localStorage.getItem('fam_wishlist'))||[];todosData=fpSafeParse(localStorage.getItem('fam_todos'))||[];calendarEvents=fpSafeParse(localStorage.getItem('fam_calendar'))||{};householdBillsData=fpSafeParse(localStorage.getItem('fam_bills'))||[];monthlyBudgetsData=fpSafeParse(localStorage.getItem('fam_monthly_budgets'))||[];renewalsData=fpSafeParse(localStorage.getItem('fam_renewals'))||[];familyIdeasData=fpSafeParse(localStorage.getItem('fam_ideas'))||[];handoverData=fpSafeParse(localStorage.getItem('fam_handover'))||[];occasionsData=fpSafeParse(localStorage.getItem('fam_occasions'))||[];addressBookData=fpSafeParse(localStorage.getItem('fam_address_book'))||[];unplannedSpendingData=fpSafeParse(localStorage.getItem('fam_unplanned_spending'))||[];householdMonthlyBudget=Number(localStorage.getItem('fam_household_monthly_budget'))||1500;saveData();renderAllViews();renderFamilyTools();document.getElementById('backup-status').textContent='Backup imported. Matching data keys were updated; data keys not included in the backup were kept.';showToast('Family Plan backup restored');}catch(err){document.getElementById('backup-status').textContent='Import failed: '+(err&&err.message?err.message:'Unknown error');}finally{e.target.value='';}}
 
 // ---------------------------------------------------------------------------
-// HOUSE JOBS: shared projects with reference pictures (Firebase Storage)
+// HOUSE JOBS: shared projects with reference pictures.
+// Each picture is shrunk and saved as its own small shared record (no Firebase Storage needed).
 // ---------------------------------------------------------------------------
+const FP_HJ_MAX_PHOTOS = 6;
 let fpHJUploadFor = null;
 function fpHJFind(id){ return houseJobsData.find(j => String(j.id) === String(id)); }
+function fpHJPhotos(id){ return houseJobPhotosData.filter(p => String(p.jobId) === String(id)).sort((a, b) => String(a.createdAt || '').localeCompare(String(b.createdAt || ''))); }
 function fpHJCanEdit(){ if (fpHouseholdId && !fpCanWriteCategory('houseJobs')) { showToast('House jobs are view-only for your account'); return false; } return true; }
 function renderHouseJobs() {
     const el = document.getElementById('house-jobs-list');
     if (!el) return;
     const sorted = houseJobsData.slice().sort((a, b) => Number(!!a.done) - Number(!!b.done));
     el.innerHTML = sorted.length === 0 ? '<div class="list-empty" style="font-size:0.85rem;padding:0.8rem;">No house jobs yet.</div>' : sorted.map(j => {
-        const id = fpSafeId(j.id), photos = Array.isArray(j.photos) ? j.photos : [];
-        const thumbs = photos.map((ph, i) => `<img class="hj-thumb" loading="lazy" src="${escapeToolText(ph.url)}" alt="Reference picture ${i + 1} for ${escapeToolText(j.title || 'job')}" onclick="fpHJView('${id}',${i})">`).join('');
+        const id = fpSafeId(j.id), photos = fpHJPhotos(j.id);
+        const thumbs = photos.map((ph, i) => `<img class="hj-thumb" src="${escapeToolText(ph.data)}" alt="Reference picture ${i + 1} for ${escapeToolText(j.title || 'job')}" onclick="fpHJView('${id}',${i})">`).join('');
         return `<div class="hj-item ${j.done ? 'done' : ''}">
             <div class="hj-top">
                 <input type="checkbox" class="compact-scoped-checkbox" ${j.done ? 'checked' : ''} onchange="fpHJToggle('${id}')" aria-label="Mark house job done">
@@ -9267,14 +9272,14 @@ function renderHouseJobs() {
                 <button type="button" class="action-btn delete-btn" onclick="fpHJDelete('${id}')" aria-label="Delete house job">✕</button>
             </div>
             ${j.notes ? `<div class="hj-notes">${escapeToolText(j.notes)}</div>` : ''}
-            <div class="hj-photos">${thumbs}<button type="button" class="hj-addpic" onclick="fpHJPick('${id}')">📷 ${photos.length ? 'Add another' : 'Add picture'}</button></div>
+            <div class="hj-photos">${thumbs}${photos.length < FP_HJ_MAX_PHOTOS ? `<button type="button" class="hj-addpic" onclick="fpHJPick('${id}')">📷 ${photos.length ? 'Add another' : 'Add picture'}</button>` : ''}</div>
         </div>`;
     }).join('');
 }
 function fpHJAdd() {
     const input = document.getElementById('house-job-input');
     if (!input || !input.value.trim() || !fpHJCanEdit()) return;
-    houseJobsData.push({ id: crypto.randomUUID ? crypto.randomUUID() : String(Date.now()) + Math.random().toString(36).slice(2, 7), title: input.value.trim(), notes: '', done: false, photos: [], createdAt: new Date().toISOString() });
+    houseJobsData.push({ id: crypto.randomUUID ? crypto.randomUUID() : String(Date.now()) + Math.random().toString(36).slice(2, 7), title: input.value.trim(), notes: '', done: false, createdAt: new Date().toISOString() });
     input.value = '';
     saveData(); renderHouseJobs(); showToast('House job added');
 }
@@ -9291,13 +9296,9 @@ async function fpHJEdit(id) {
     j.title = t; j.notes = String(r.notes || '').trim();
     saveData(); renderHouseJobs();
 }
-function fpHJRemoveFiles(photos) {
-    if (!(window.firebase && firebase.storage)) return;
-    (photos || []).forEach(ph => { if (ph && ph.path) firebase.storage().ref(ph.path).delete().catch(e => console.warn('Could not delete picture file:', e)); });
-}
 async function fpHJDelete(id) {
     const j = fpHJFind(id); if (!j || !fpHJCanEdit()) return;
-    const photos = Array.isArray(j.photos) ? j.photos : [];
+    const photos = fpHJPhotos(id);
     if (!photos.length) {
         fpUndoRemove(() => houseJobsData, houseJobsData.indexOf(j), renderHouseJobs, 'House job removed');
         return;
@@ -9305,26 +9306,33 @@ async function fpHJDelete(id) {
     const ok = await fpDialog.confirm(`Delete “${j.title}” and its ${photos.length} picture${photos.length === 1 ? '' : 's'}? This cannot be undone.`, { title: 'Delete house job', okLabel: 'Delete', danger: true });
     if (!ok) return;
     houseJobsData.splice(houseJobsData.indexOf(j), 1);
+    houseJobPhotosData = houseJobPhotosData.filter(p => String(p.jobId) !== String(id));
     saveData(); renderHouseJobs();
-    fpHJRemoveFiles(photos);
     showToast('House job deleted');
 }
 function fpHJPick(id) {
     if (!fpHJCanEdit()) return;
-    if (!fpHouseholdId || !(window.firebase && firebase.storage)) { showToast('Connect to your household to attach pictures'); return; }
+    if (!fpHouseholdId) { showToast('Connect to your household to attach pictures'); return; }
+    if (fpHJPhotos(id).length >= FP_HJ_MAX_PHOTOS) { showToast(`You can add up to ${FP_HJ_MAX_PHOTOS} pictures to a job`); return; }
     fpHJUploadFor = id;
     const f = document.getElementById('house-job-file'); if (f) { f.value = ''; f.click(); }
 }
-function fpHJResize(file, maxSide = 1600, quality = 0.82) {
+// Shrinks a picture until it is small enough to sync comfortably (about 200 KB), returned as a data URL.
+function fpHJCompress(file) {
     return new Promise((resolve, reject) => {
         const url = URL.createObjectURL(file), img = new Image();
         img.onload = () => {
-            const scale = Math.min(1, maxSide / Math.max(img.width, img.height));
-            const c = document.createElement('canvas');
-            c.width = Math.round(img.width * scale); c.height = Math.round(img.height * scale);
-            const ctx = c.getContext('2d'); ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, c.width, c.height); ctx.drawImage(img, 0, 0, c.width, c.height);
             URL.revokeObjectURL(url);
-            c.toBlob(b => b ? resolve(b) : reject(new Error('Could not process the picture')), 'image/jpeg', quality);
+            const attempts = [[1100, 0.72], [1000, 0.65], [900, 0.58], [800, 0.5], [700, 0.45]];
+            for (const [maxSide, q] of attempts) {
+                const scale = Math.min(1, maxSide / Math.max(img.width, img.height));
+                const c = document.createElement('canvas');
+                c.width = Math.max(1, Math.round(img.width * scale)); c.height = Math.max(1, Math.round(img.height * scale));
+                const ctx = c.getContext('2d'); ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, c.width, c.height); ctx.drawImage(img, 0, 0, c.width, c.height);
+                const data = c.toDataURL('image/jpeg', q);
+                if (data.length <= 280000) { resolve(data); return; }   // ~210 KB of picture data
+            }
+            reject(new Error('That picture is too detailed to shrink enough. Try a different one.'));
         };
         img.onerror = () => { URL.revokeObjectURL(url); reject(new Error('That file is not a picture this device can read')); };
         img.src = url;
@@ -9336,35 +9344,31 @@ async function fpHJFilesChosen(e) {
     e.target.value = '';
     const j = fpHJFind(id);
     if (!j || !files.length) return;
+    const room = FP_HJ_MAX_PHOTOS - fpHJPhotos(id).length;
+    if (files.length > room) showToast(`Only ${Math.max(room, 0)} more picture${room === 1 ? '' : 's'} fit on this job`);
     document.querySelectorAll('.hj-addpic').forEach(b => b.disabled = true);
     let added = 0;
     try {
-        for (const file of files) {
-            showToast(`Uploading picture ${added + 1} of ${files.length}…`);
-            const blob = await fpHJResize(file);
-            const path = `households/${fpHouseholdId}/houseJobs/${j.id}/${Date.now()}_${Math.random().toString(36).slice(2, 8)}.jpg`;
-            const ref = firebase.storage().ref(path);
-            await ref.put(blob, { contentType: 'image/jpeg' });
-            const url = await ref.getDownloadURL();
-            const cur = fpHJFind(id);
-            if (!cur) { ref.delete().catch(() => {}); return; }
-            cur.photos = (cur.photos || []).concat([{ url, path }]);
+        for (const file of files.slice(0, Math.max(room, 0))) {
+            showToast(`Adding picture ${added + 1}…`);
+            const data = await fpHJCompress(file);
+            if (!fpHJFind(id)) return;
+            houseJobPhotosData.push({ id: crypto.randomUUID ? crypto.randomUUID() : String(Date.now()) + Math.random().toString(36).slice(2, 7), jobId: String(id), data, createdAt: new Date().toISOString() });
             added++;
             saveData(); renderHouseJobs();
         }
-        showToast(added === 1 ? 'Picture added' : `${added} pictures added`);
+        if (added) showToast(added === 1 ? 'Picture added' : `${added} pictures added`);
     } catch (err) {
-        console.error('House job picture upload failed:', err);
-        const denied = err && /unauthorized|permission/i.test(err.code || err.message || '');
-        showToast(denied ? 'Picture upload was refused. Firebase Storage rules need to allow household members.' : (err.message || 'Could not upload the picture. Please try again.'));
+        console.error('House job picture failed:', err);
+        showToast(err.message || 'Could not add the picture. Please try again.');
     } finally {
         document.querySelectorAll('.hj-addpic').forEach(b => b.disabled = false);
     }
 }
 function fpHJView(id, index) {
-    const j = fpHJFind(id); const ph = j && (j.photos || [])[index]; if (!ph) return;
+    const j = fpHJFind(id); const ph = j && fpHJPhotos(id)[index]; if (!ph) return;
     const box = document.createElement('div'); box.className = 'hj-lightbox'; box.setAttribute('role', 'dialog'); box.setAttribute('aria-modal', 'true');
-    const img = document.createElement('img'); img.src = ph.url; img.alt = 'Reference picture for ' + (j.title || 'house job');
+    const img = document.createElement('img'); img.src = ph.data; img.alt = 'Reference picture for ' + (j.title || 'house job');
     const row = document.createElement('div'); row.className = 'hj-lb-actions';
     const close = document.createElement('button'); close.type = 'button'; close.className = 'tool-btn'; close.textContent = 'Close';
     const rm = document.createElement('button'); rm.type = 'button'; rm.className = 'tool-btn secondary'; rm.textContent = 'Remove picture';
@@ -9376,9 +9380,8 @@ function fpHJView(id, index) {
     rm.onclick = async () => {
         if (!fpHJCanEdit()) return;
         if (!(await fpDialog.confirm('Remove this picture?', { title: 'Remove picture', okLabel: 'Remove', danger: true }))) return;
-        const cur = fpHJFind(id); if (!cur) return;
-        cur.photos = (cur.photos || []).filter(x => x.path !== ph.path || x.url !== ph.url);
-        saveData(); renderHouseJobs(); fpHJRemoveFiles([ph]); done();
+        houseJobPhotosData = houseJobPhotosData.filter(x => String(x.id) !== String(ph.id));
+        saveData(); renderHouseJobs(); done();
     };
     row.append(close, rm); box.append(img, row); document.body.appendChild(box);
 }
