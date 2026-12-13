@@ -7953,8 +7953,8 @@ function fpBucketRenderPending() {
     el.innerHTML = fpBucketPending.map((src, i) => `<span style="position:relative;display:inline-block;"><img class="hj-thumb" src="${escapeToolText(src)}" alt="Chosen picture ${i + 1}"><button type="button" class="action-btn" style="position:absolute;top:-8px;right:-8px;min-width:28px;min-height:28px;border-radius:50%;background:var(--card);border:1px solid var(--border);" aria-label="Remove chosen picture ${i + 1}" onclick="fpBucketPending.splice(${i},1);fpBucketRenderPending()">✕</button></span>`).join('');
 }
 async function fpBucketPickPhotos(e) {
-    const files = e.target.files; e.target.value = '';
-    if (!files || !files.length) return;
+    const files = Array.from(e.target.files || []); e.target.value = '';
+    if (!files.length) return;
     try {
         showToast('Preparing pictures…');
         fpBucketPending = fpBucketPending.concat(await fpBucketCompressAll(files, FP_BUCKET_MAX_PHOTOS - fpBucketPending.length));
@@ -7966,11 +7966,11 @@ function fpBucketAddPhotosTo(id) {
     const f = document.getElementById('bucket-card-file'); if (f) { f.value = ''; f.click(); }
 }
 async function fpBucketCardFiles(e) {
-    const files = e.target.files; e.target.value = '';
+    const files = Array.from(e.target.files || []); e.target.value = '';
     const id = fpBucketCardTarget; fpBucketCardTarget = null;
     const collection = fpBucketCollection();
     const item = bucketListData.find(x => x.id === id && x.ownerId === firebaseUser?.uid);
-    if (!collection || !item || !files || !files.length) return;
+    if (!collection || !item || !files.length) return;
     const existing = Array.isArray(item.photos) ? item.photos : [];
     try {
         showToast('Adding picture…');
