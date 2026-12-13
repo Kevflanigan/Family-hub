@@ -2388,6 +2388,7 @@ html[data-theme="dark"] .ho-add-wrap button.x{background:var(--ho-item-bg);color
 /* 5. Bottom nav: inactive items; active tab keeps its tinted pill + per-tab colour */
 html[data-theme="dark"] .bottom-nav .nav-item:not(.active){color:var(--nav-inactive)!important}
 
+.bucket-link{color:var(--accent);font-weight:700;text-decoration:underline;overflow-wrap:anywhere}
 /* House jobs */
 .hj-item{background:#f7faf8;border:1px solid #e7eeea;border-radius:12px;padding:10px 12px;display:flex;flex-direction:column;gap:8px}
 .hj-top{display:flex;align-items:flex-start;gap:10px}
@@ -3123,6 +3124,12 @@ html[data-theme="dark"] .hj-item{background:var(--surface-2)!important;border-co
                 <label class="field-stack"><span>Category</span><select id="bucket-category"></select></label>
                 <label class="field-stack"><span>Target date (optional)</span><input type="date" id="bucket-date"></label>
                 <label class="field-stack wide"><span>Notes (optional)</span><textarea id="bucket-notes" rows="2" maxlength="500" placeholder="Where, who with, ideas…"></textarea></label>
+                <label class="field-stack wide"><span>Link (optional)</span><input id="bucket-url" type="text" inputmode="url" maxlength="500" placeholder="e.g. www.example.com/northern-lights" autocapitalize="off" autocorrect="off"></label>
+                <div class="wide">
+                    <button type="button" class="hj-addpic" onclick="document.getElementById('bucket-photo-input').click()">📷 Add pictures (up to 3)</button>
+                    <input type="file" id="bucket-photo-input" accept="image/*" multiple hidden onchange="fpBucketPickPhotos(event)">
+                    <div id="bucket-photo-preview" class="hj-photos" style="margin:8px 0 0;"></div>
+                </div>
                 <button class="tool-btn wide" type="submit">Add to my bucket list</button>
             </form>
             <div class="calendar-main-tabs todo-scope-tabs bucket-filters" role="group" aria-label="Filter bucket list">
@@ -3132,6 +3139,7 @@ html[data-theme="dark"] .hj-item{background:var(--surface-2)!important;border-co
             </div>
             <div id="bucket-summary" class="tool-note" aria-live="polite"></div>
             <div id="bucket-list-container" class="bucket-list"></div>
+            <input type="file" id="bucket-card-file" accept="image/*" multiple hidden onchange="fpBucketCardFiles(event)">
         </section>
         </div>
         <div id="family-ideas-panel" style="display:none;">
@@ -7912,6 +7920,8 @@ function fpBucketRender() {
                     ${item.targetDate ? `<span class="bucket-date${overdue ? ' is-overdue' : ''}">🗓 ${escapeToolText(dateLabel(item.targetDate))}${overdue ? ' · overdue' : ''}</span>` : ''}
                 </div>
                 ${item.notes ? `<div class="bucket-notes">${escapeToolText(item.notes)}</div>` : ''}
+                ${item.url ? `<div class="bucket-notes"><a class="bucket-link" href="${escapeToolText(item.url)}" target="_blank" rel="noopener noreferrer">🔗 ${escapeToolText(fpBucketHost(item.url))}</a></div>` : ''}
+                <div class="hj-photos" style="margin:6px 0 0;">${(Array.isArray(item.photos) ? item.photos : []).map((src, i) => `<img class="hj-thumb" src="${escapeToolText(src)}" alt="Picture ${i + 1} for ${escapeToolText(item.title)}" onclick="fpBucketView('${id}',${i})">`).join('')}${(Array.isArray(item.photos) ? item.photos.length : 0) < FP_BUCKET_MAX_PHOTOS ? `<button type="button" class="hj-addpic" onclick="fpBucketAddPhotosTo('${id}')">📷 ${(item.photos || []).length ? 'Add another' : 'Add picture'}</button>` : ''}</div>
             </div>
             <button type="button" class="action-btn" aria-label="Edit ${escapeToolText(item.title)}" onclick="fpBucketEdit('${id}')">✏️</button>
             <button type="button" class="action-btn delete-btn" aria-label="Delete ${escapeToolText(item.title)}" onclick="fpBucketDelete('${id}')">✕</button>
@@ -7922,6 +7932,81 @@ function fpBucketClean(v, max) { return String(v == null ? '' : v).replace(/\s+/
 function fpBucketCategory(v) { return FP_BUCKET_CATEGORIES.includes(v) ? v : 'Other'; }
 function fpBucketValidDate(v) { return /^\d{4}-\d{2}-\d{2}$/.test(v || '') ? v : ''; }
 
+const FP_BUCKET_MAX_PHOTOS = 3;
+let fpBucketPending = [];       // pictures chosen on the add form
+let fpBucketCardTarget = null;  // item id when adding pictures from a card
+function fpBucketCleanUrl(v) {
+    let u = String(v == null ? '' : v).trim().slice(0, 500);
+    if (!u) return '';
+    if (!/^[a-z][a-z0-9+.-]*:/i.test(u)) u = 'https://' + u;
+    if (!/^https?:\/\/[^\s]+\.[^\s]+/i.test(u)) return '';   // web links only
+    return u;
+}
+function fpBucketHost(u) { try { return new URL(u).hostname.replace(/^www\./, ''); } catch (e) { return 'Open link'; } }
+async function fpBucketCompressAll(files, room) {
+    const out = [];
+    for (const f of Array.from(files).filter(x => /^image\//.test(x.type)).slice(0, Math.max(room, 0))) out.push(await fpHJCompress(f));
+    return out;
+}
+function fpBucketRenderPending() {
+    const el = document.getElementById('bucket-photo-preview'); if (!el) return;
+    el.innerHTML = fpBucketPending.map((src, i) => `<span style="position:relative;display:inline-block;"><img class="hj-thumb" src="${escapeToolText(src)}" alt="Chosen picture ${i + 1}"><button type="button" class="action-btn" style="position:absolute;top:-8px;right:-8px;min-width:28px;min-height:28px;border-radius:50%;background:var(--card);border:1px solid var(--border);" aria-label="Remove chosen picture ${i + 1}" onclick="fpBucketPending.splice(${i},1);fpBucketRenderPending()">✕</button></span>`).join('');
+}
+async function fpBucketPickPhotos(e) {
+    const files = e.target.files; e.target.value = '';
+    if (!files || !files.length) return;
+    try {
+        showToast('Preparing pictures…');
+        fpBucketPending = fpBucketPending.concat(await fpBucketCompressAll(files, FP_BUCKET_MAX_PHOTOS - fpBucketPending.length));
+        fpBucketRenderPending();
+    } catch (err) { showToast(err.message || 'Could not use that picture'); }
+}
+function fpBucketAddPhotosTo(id) {
+    fpBucketCardTarget = id;
+    const f = document.getElementById('bucket-card-file'); if (f) { f.value = ''; f.click(); }
+}
+async function fpBucketCardFiles(e) {
+    const files = e.target.files; e.target.value = '';
+    const id = fpBucketCardTarget; fpBucketCardTarget = null;
+    const collection = fpBucketCollection();
+    const item = bucketListData.find(x => x.id === id && x.ownerId === firebaseUser?.uid);
+    if (!collection || !item || !files || !files.length) return;
+    const existing = Array.isArray(item.photos) ? item.photos : [];
+    try {
+        showToast('Adding picture…');
+        const added = await fpBucketCompressAll(files, FP_BUCKET_MAX_PHOTOS - existing.length);
+        if (!added.length) return;
+        await collection.doc(id).update({ photos: existing.concat(added), updatedAt: firebase.firestore.FieldValue.serverTimestamp() });
+        showToast(added.length === 1 ? 'Picture added' : 'Pictures added');
+    } catch (err) {
+        fpLogProblem('bucket list picture', err);
+        showToast(err && err.message && !err.code ? err.message : 'Could not save the picture. Check Firestore rules are updated.');
+    }
+}
+function fpBucketView(id, index) {
+    const item = bucketListData.find(x => x.id === id && x.ownerId === firebaseUser?.uid);
+    const src = item && Array.isArray(item.photos) ? item.photos[index] : null; if (!src) return;
+    const box = document.createElement('div'); box.className = 'hj-lightbox'; box.setAttribute('role', 'dialog'); box.setAttribute('aria-modal', 'true');
+    const img = document.createElement('img'); img.src = src; img.alt = 'Picture for ' + (item.title || 'bucket list item');
+    const row = document.createElement('div'); row.className = 'hj-lb-actions';
+    const close = document.createElement('button'); close.type = 'button'; close.className = 'tool-btn'; close.textContent = 'Close';
+    const rm = document.createElement('button'); rm.type = 'button'; rm.className = 'tool-btn secondary'; rm.textContent = 'Remove picture';
+    const done = () => { box.remove(); document.removeEventListener('keydown', onKey, true); };
+    const onKey = ev => { if (ev.key === 'Escape') done(); };
+    document.addEventListener('keydown', onKey, true);
+    close.onclick = done;
+    box.addEventListener('click', ev => { if (ev.target === box) done(); });
+    rm.onclick = async () => {
+        if (!(await fpDialog.confirm('Remove this picture?', { title: 'Remove picture', okLabel: 'Remove', danger: true }))) return;
+        const collection = fpBucketCollection(); if (!collection) return;
+        const next = (item.photos || []).filter((_, i) => i !== index);
+        try { await collection.doc(id).update({ photos: next, updatedAt: firebase.firestore.FieldValue.serverTimestamp() }); done(); }
+        catch (err) { fpLogProblem('bucket list picture remove', err); showToast('Could not remove the picture'); }
+    };
+    row.append(close, rm); box.append(img, row); document.body.appendChild(box);
+}
+Object.assign(window, { fpBucketPickPhotos, fpBucketAddPhotosTo, fpBucketCardFiles, fpBucketView, fpBucketRenderPending });
+
 async function fpBucketAdd(e) {
     if (e) e.preventDefault();
     const collection = fpBucketCollection();
@@ -7929,18 +8014,24 @@ async function fpBucketAdd(e) {
     const title = fpBucketClean(document.getElementById('bucket-title').value, 120);
     if (!title) { showToast('Give it a name first'); return; }
     const notes = String(document.getElementById('bucket-notes').value || '').trim().slice(0, 500);
+    const rawUrl = String(document.getElementById('bucket-url').value || '').trim();
+    const url = fpBucketCleanUrl(rawUrl);
+    if (rawUrl && !url) { showToast('That link does not look like a web address'); return; }
     try {
         await collection.add({
             ownerId: firebaseUser.uid,
             title,
             notes,
+            url,
+            photos: fpBucketPending.slice(0, FP_BUCKET_MAX_PHOTOS),
             category: fpBucketCategory(document.getElementById('bucket-category').value),
             targetDate: fpBucketValidDate(document.getElementById('bucket-date').value),
             done: false,
             createdAt: new Date().toISOString(),
             updatedAt: firebase.firestore.FieldValue.serverTimestamp()
         });
-        ['bucket-title', 'bucket-notes', 'bucket-date'].forEach(id => { const el = document.getElementById(id); if (el) el.value = ''; });
+        ['bucket-title', 'bucket-notes', 'bucket-date', 'bucket-url'].forEach(id => { const el = document.getElementById(id); if (el) el.value = ''; });
+        fpBucketPending = []; fpBucketRenderPending();
         if (bucketListFilter === 'done') fpBucketSetFilter('open');
         showToast('Added to your bucket list');
     } catch (error) {
@@ -7968,15 +8059,19 @@ async function fpBucketEdit(id) {
         { key: 'title', label: 'What do you want to do?', value: item.title || '', maxLength: 120 },
         { key: 'category', label: 'Category', type: 'select', options: FP_BUCKET_CATEGORIES.map(c => ({ value: c, label: c })), value: fpBucketCategory(item.category) },
         { key: 'targetDate', label: 'Target date', type: 'date', value: item.targetDate || '' },
-        { key: 'notes', label: 'Notes', type: 'textarea', rows: 3, value: item.notes || '' }
+        { key: 'notes', label: 'Notes', type: 'textarea', rows: 3, value: item.notes || '' },
+        { key: 'url', label: 'Link (optional)', value: item.url || '', maxLength: 500 }
     ], { okLabel: 'Save', deleteLabel: 'Delete' });
     if (!r) return;
     if (r.__delete) { fpBucketDelete(id, true); return; }
     const title = fpBucketClean(r.title, 120);
     if (!title) { showToast('An item needs a name'); return; }
+    const editUrl = fpBucketCleanUrl(r.url);
+    if (String(r.url || '').trim() && !editUrl) { showToast('That link does not look like a web address'); return; }
     try {
         await collection.doc(id).update({
             title,
+            url: editUrl,
             category: fpBucketCategory(r.category),
             targetDate: fpBucketValidDate(r.targetDate),
             notes: String(r.notes || '').trim().slice(0, 500),
