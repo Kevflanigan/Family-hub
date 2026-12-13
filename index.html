@@ -2522,7 +2522,7 @@ html[data-theme="dark"] .hj-item{background:var(--surface-2)!important;border-co
           </form>
           <div class="auth-message" id="auth-message" role="status" aria-live="polite"></div>
           <button class="auth-secondary" type="button" onclick="window.fpShowChildGate()">Child joining a family?</button>
-          <p class="auth-small" id="auth-version-label">Version 2.62 · build 2026-12-13.5</p>
+          <p class="auth-small" id="auth-version-label">Version 2.63 · build 2026-12-13.6</p>
           <p class="auth-small">Each adult or family member has their own account. Signing in with Google skips the email check. If you use an email and password instead, verify your email first. Then create a household or join one with an invitation code.</p>
         </div>
 
@@ -3252,7 +3252,7 @@ html[data-theme="dark"] .hj-item{background:var(--surface-2)!important;border-co
     <!-- Account page -->
     <div id="view-account" class="view">
         <section class="card acct-head">
-            <div class="acct-head-text"><div class="card-title">⚙️ Account</div><p class="tool-note" id="app-version-label">Version 2.62 · build 2026-12-13.5</p></div>
+            <div class="acct-head-text"><div class="card-title">⚙️ Account</div><p class="tool-note" id="app-version-label">Version 2.63 · build 2026-12-13.6</p></div>
             <button type="button" class="tool-btn secondary acct-signout" onclick="fpSignOut()">Sign out</button>
         </section>
 <div class="calendar-main-tabs" role="tablist" aria-label="Account sections" id="account-tabs">
@@ -5358,7 +5358,7 @@ async function fpApproveJoinRequest(uid,approve){
 }
 window.fpApproveJoinRequest=fpApproveJoinRequest;
 
-const FP_VERSION='2.62',FP_BUILD='2026-12-13.5';
+const FP_VERSION='2.63',FP_BUILD='2026-12-13.6';
 // ================= Problem log =================
 // Keeps the last 50 problems on this phone. Adults also send a short note (error text and screen name only,
 // never lists, names of entries or email addresses) so the household owner can see what is going wrong.
@@ -9840,11 +9840,11 @@ function fpHolDetailHtml(h) {
             <div class="hol-when">${escapeToolText(when || 'No dates yet')}${cd ? ` <span class="hol-chip">${escapeToolText(cd)}</span>` : ''}</div>
         </section>
         ${fpHolDatesHtml(h)}
+        ${FP_HOL_SECTIONS.map(s => fpHolSectionHtml(h, s)).join('')}
         <section class="places-scoped-card">
             <div class="places-scoped-title hol-notes-head"><span>📝 Notes</span><button type="button" class="todo-edit-btn" onclick="fpHolNotes('${id}')" aria-label="Edit notes" title="Edit">✏️</button></div>
             ${h.notes ? `<div class="hol-notes">${escapeToolText(h.notes)}</div>` : `<button type="button" class="hol-hero-add" style="margin:0;" onclick="fpHolNotes('${id}')">+ Add notes: dates, flights, who is coming…</button>`}
-        </section>
-        ${FP_HOL_SECTIONS.map(s => fpHolSectionHtml(h, s)).join('')}`;
+        </section>`;
 }
 function fpRenderHolidays(fresh) {
     const root = document.getElementById('holidays-root'); if (!root) return;
