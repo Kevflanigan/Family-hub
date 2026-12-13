@@ -3062,7 +3062,11 @@ html[data-theme="dark"] .bottom-nav .nav-item:not(.active){color:var(--nav-inact
             <button type="button" id="family-toggle-ideas" class="cal-main-tab" onclick="setFamilyHubView('ideas')" aria-pressed="false" style="flex:1;">💡 Family ideas</button>
         </div>
         <div id="family-tasks-panel">
-        <section class="compact-scoped-card" id="todo-list-card">
+        <section id="todo-chores-panel" class="compact-scoped-card">
+            <div class="todo-scoped-title">⭐ Jobs to be done</div>
+            <div id="chores-list-container" class="chores-grid"></div>
+        </section>
+        <section class="compact-scoped-card" id="todo-list-card" style="display:none;">
             <div class="todo-scoped-title" id="todo-main-title"><span class="todo-heading-icon" aria-hidden="true">📝</span><span>To-Do List</span><button type="button" id="todo-clear-completed" class="tool-btn secondary todo-heading-clear" onclick="clearCompletedTodos()" disabled>Clear completed</button></div>
             <div class="calendar-main-tabs todo-scope-tabs" role="group" aria-label="To-do list views" style="margin:0 0 12px;padding:4px;">
                 <button type="button" id="todo-scope-family" class="cal-main-tab active" onclick="setTodoScope('family')" aria-pressed="true" style="flex:1;">To-Do</button>
@@ -3082,10 +3086,6 @@ html[data-theme="dark"] .bottom-nav .nav-item:not(.active){color:var(--nav-inact
                 <div id="todo-selected-date" class="todo-selected-date" aria-live="polite"></div>
                 <div id="todo-list-container" class="list-container todo-list-clean"></div>
             </div>
-        </section>
-        <section id="todo-chores-panel" class="compact-scoped-card" style="margin-top:12px;">
-            <div class="todo-scoped-title">⭐ Jobs to be done</div>
-            <div id="chores-list-container" class="chores-grid"></div>
         </section>
 
         </div>
@@ -5587,7 +5587,7 @@ function fpSyncTodoTabs(){
   const cur=bucket?'bucket':ideas?'ideas':(scope==='family'?'todo':scope);
   document.querySelectorAll('#todo-main-tabs .cal-main-tab').forEach(b=>{const on=b.id==='todo-tab-'+cur;b.classList.toggle('active',on);b.setAttribute('aria-pressed',on?'true':'false');});
   const inner=document.getElementById('todo-scope-family')?.parentElement;if(inner)inner.style.display='none';
-  const card=document.getElementById('todo-list-card');if(card)card.style.display='';
+  if(window.fpApplyTodoCardVisibility)fpApplyTodoCardVisibility();
 }
 (function(){['setFamilyHubView','setTodoScope'].forEach(n=>{const f=window[n];window[n]=function(){const r=f.apply(this,arguments);fpSyncTodoTabs();return r;};});
   window.addEventListener('load',fpSyncTodoTabs);})();
@@ -7707,6 +7707,20 @@ function renderRestaurantsView() {
     }).join('');
 }
 
+function fpApplyTodoCardVisibility() {
+    // Jobs to be done leads the page. The to-do card only shows for Private reminders,
+    // or in the shared view when there are tasks to show (so nothing becomes unreachable).
+    const card = document.getElementById('todo-list-card');
+    if (!card) return;
+    let show = activeTodoScope === 'private';
+    if (!show) {
+        const hasShared = Array.isArray(todosData) && todosData.some(t => filterItem(t.who));
+        show = hasShared || fpTodoFilter === 'overdue';
+    }
+    card.style.display = show ? '' : 'none';
+}
+window.fpApplyTodoCardVisibility = fpApplyTodoCardVisibility;
+
 function setTodoScope(scope) {
     if (scope === 'gift') { fpOpenGifts(); scope = 'family'; } // Gifts moved to Shopping
     activeTodoScope = scope === 'private' ? 'private' : 'family';
@@ -7736,6 +7750,7 @@ function setTodoScope(scope) {
         : (viewMode === 'family' ? 'All shared household tasks.' : 'Household tasks assigned to you or everyone.');
     if (input) input.placeholder = activeTodoScope === 'private' ? 'Add reminder…' : 'Add task…';
     renderTodos();
+    fpApplyTodoCardVisibility();
 }
 window.setTodoScope = setTodoScope;
 
@@ -8316,6 +8331,7 @@ function renderTodos() {
     if (dateButton) dateButton.style.display = 'inline-flex';
     syncNewTodoAssignee();
     syncTodoDateLabel();
+    fpApplyTodoCardVisibility();
     if (activeTodoScope === 'private') {
         renderPrivateTodos(container);
         updateClearCompletedButton();
