@@ -2402,6 +2402,11 @@ html[data-theme="dark"] .bottom-nav .nav-item:not(.active){color:var(--nav-inact
 .hj-lightbox{position:fixed;inset:0;z-index:10001;background:rgba(10,18,20,.92);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:16px}
 .hj-lightbox img{max-width:100%;max-height:78vh;border-radius:8px;object-fit:contain}
 .hj-lightbox .hj-lb-actions{display:flex;gap:10px}
+.fp-family-photo{display:block;position:relative;width:100%;aspect-ratio:16/9;max-height:220px;margin:0 0 14px;padding:0;border:1px solid var(--border,#dce8e2);border-radius:16px;overflow:hidden;background:var(--surface-2,#edf3f0);cursor:pointer;-webkit-tap-highlight-color:transparent}
+.fp-family-photo img{display:block;width:100%;height:100%;object-fit:cover}
+.fp-family-photo-add{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:44px;margin:0 0 14px;padding:10px 14px;border:1.5px dashed var(--border,#dce8e2);border-radius:14px;background:transparent;color:var(--muted);font:inherit;font-size:.88rem;font-weight:700;cursor:pointer;touch-action:manipulation}
+.fp-family-photo-add:active,.fp-family-photo:active{opacity:.85}
+.fp-family-photo:focus-visible,.fp-family-photo-add:focus-visible{outline:2px solid var(--accent,#2f7d5b);outline-offset:2px}
 html[data-theme="dark"] .hj-item{background:var(--surface-2)!important;border-color:var(--border)}
 </style>
 </head>
@@ -2471,7 +2476,7 @@ html[data-theme="dark"] .hj-item{background:var(--surface-2)!important;border-co
           </form>
           <div class="auth-message" id="auth-message" role="status" aria-live="polite"></div>
           <button class="auth-secondary" type="button" onclick="window.fpShowChildGate()">Child joining a family?</button>
-          <p class="auth-small" id="auth-version-label">Version 2.57 · build 2026-12-12.10</p>
+          <p class="auth-small" id="auth-version-label">Version 2.58 · build 2026-12-13.1</p>
           <p class="auth-small">Each adult or family member has their own account. Signing in with Google skips the email check. If you use an email and password instead, verify your email first. Then create a household or join one with an invitation code.</p>
         </div>
 
@@ -2774,6 +2779,8 @@ html[data-theme="dark"] .hj-item{background:var(--surface-2)!important;border-co
     <!-- VIEW 0: HOME DASHBOARD -->
     <div id="view-dashboard" class="view active">
         <section class="card" style="margin-bottom:12px;">
+            <div id="family-photo-wrap"></div>
+            <input type="file" id="family-photo-file" accept="image/*" hidden onchange="fpFamilyPhotoChosen(event)">
             <div class="hero-date" id="hero-date"></div>
             <div class="hero-title" id="hero-title">Welcome</div>
             <div id="family-week-summary" class="hero-chips"></div>
@@ -3195,7 +3202,7 @@ html[data-theme="dark"] .hj-item{background:var(--surface-2)!important;border-co
     <!-- Account page -->
     <div id="view-account" class="view">
         <section class="card acct-head">
-            <div class="acct-head-text"><div class="card-title">⚙️ Account</div><p class="tool-note" id="app-version-label">Version 2.57 · build 2026-12-12.10</p></div>
+            <div class="acct-head-text"><div class="card-title">⚙️ Account</div><p class="tool-note" id="app-version-label">Version 2.58 · build 2026-12-13.1</p></div>
             <button type="button" class="tool-btn secondary acct-signout" onclick="fpSignOut()">Sign out</button>
         </section>
 <div class="calendar-main-tabs" role="tablist" aria-label="Account sections" id="account-tabs">
@@ -5301,7 +5308,7 @@ async function fpApproveJoinRequest(uid,approve){
 }
 window.fpApproveJoinRequest=fpApproveJoinRequest;
 
-const FP_VERSION='2.57',FP_BUILD='2026-12-12.10';
+const FP_VERSION='2.58',FP_BUILD='2026-12-13.1';
 // ================= Problem log =================
 // Keeps the last 50 problems on this phone. Adults also send a short note (error text and screen name only,
 // never lists, names of entries or email addresses) so the household owner can see what is going wrong.
@@ -6415,6 +6422,7 @@ function fpFriendlyDate(iso) {
 }
 function fpRenderHero() {
     const box = document.getElementById('family-week-summary'); if (!box) return;
+    if (typeof window.fpRenderFamilyPhoto === 'function') window.fpRenderFamilyPhoto();
     const now = new Date(), hour = now.getHours(), today = fpIsoToday();
     const first = ((typeof firebaseUser !== 'undefined' && firebaseUser && firebaseUser.displayName) || '').trim().split(/\s+/)[0];
     document.getElementById('hero-date').textContent = now.toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' });
@@ -9480,6 +9488,79 @@ function fpHJView(id, index) {
     };
     row.append(close, rm); box.append(img, row); document.body.appendChild(box);
 }
+// ---- Family picture on Home ----
+// Stored with the household's synced pictures under a reserved id, so it needs no new Firestore rules.
+// Everyone who can see To-do & jobs can see it; only the owner or a parent can add, change or remove it.
+const FP_FAMILY_PHOTO_JOB = '__family_photo__';
+function fpFamilyPhoto() {
+    return houseJobPhotosData.filter(p => String(p.jobId) === FP_FAMILY_PHOTO_JOB)
+        .sort((a, b) => String(b.createdAt || '').localeCompare(String(a.createdAt || '')))[0] || null;
+}
+function fpFamilyPhotoCanEdit() {
+    if (!fpHouseholdId) { showToast('Connect to your household to add a family picture'); return false; }
+    if (!fpIsOwnerOrParent()) { showToast('Only a parent or the owner can change the family picture'); return false; }
+    return true;
+}
+function fpFamilyPhotoCanEditQuiet() { return !!fpHouseholdId && fpIsOwnerOrParent(); }
+function fpFamilyPhotoPick() {
+    if (!fpFamilyPhotoCanEdit()) return;
+    const f = document.getElementById('family-photo-file'); if (f) { f.value = ''; f.click(); }
+}
+function fpRenderFamilyPhoto() {
+    const wrap = document.getElementById('family-photo-wrap'); if (!wrap) return;
+    wrap.textContent = '';
+    const ph = fpFamilyPhoto();
+    if (ph && ph.data) {
+        const b = document.createElement('button'); b.type = 'button'; b.className = 'fp-family-photo';
+        b.setAttribute('aria-label', 'Family picture. Tap to view');
+        const img = document.createElement('img'); img.src = ph.data; img.alt = 'Our family';
+        b.appendChild(img); b.onclick = fpFamilyPhotoView; wrap.appendChild(b);
+    } else if (fpFamilyPhotoCanEditQuiet()) {
+        const b = document.createElement('button'); b.type = 'button'; b.className = 'fp-family-photo-add';
+        b.textContent = '📷 Add a family picture'; b.onclick = fpFamilyPhotoPick; wrap.appendChild(b);
+    }
+}
+async function fpFamilyPhotoChosen(e) {
+    const file = Array.from(e.target.files || []).find(f => /^image\//.test(f.type));
+    e.target.value = '';
+    if (!file || !fpFamilyPhotoCanEdit()) return;
+    try {
+        showToast('Preparing picture…');
+        const data = await fpHJCompress(file);
+        houseJobPhotosData = houseJobPhotosData.filter(p => String(p.jobId) !== FP_FAMILY_PHOTO_JOB);
+        houseJobPhotosData.push({ id: crypto.randomUUID ? crypto.randomUUID() : String(Date.now()) + Math.random().toString(36).slice(2, 7), jobId: FP_FAMILY_PHOTO_JOB, data, createdAt: new Date().toISOString() });
+        saveData(); fpRenderFamilyPhoto();
+        showToast('Family picture saved');
+    } catch (err) {
+        console.error('Family picture failed:', err);
+        showToast(err.message || 'Could not save the picture. Please try again.');
+    }
+}
+function fpFamilyPhotoView() {
+    const ph = fpFamilyPhoto(); if (!ph) return;
+    const box = document.createElement('div'); box.className = 'hj-lightbox'; box.setAttribute('role', 'dialog'); box.setAttribute('aria-modal', 'true');
+    const img = document.createElement('img'); img.src = ph.data; img.alt = 'Our family';
+    const row = document.createElement('div'); row.className = 'hj-lb-actions';
+    const done = () => { box.remove(); document.removeEventListener('keydown', onKey, true); };
+    const onKey = ev => { if (ev.key === 'Escape') done(); };
+    document.addEventListener('keydown', onKey, true);
+    box.addEventListener('click', ev => { if (ev.target === box) done(); });
+    const close = document.createElement('button'); close.type = 'button'; close.className = 'tool-btn'; close.textContent = 'Close'; close.onclick = done;
+    row.appendChild(close);
+    if (fpFamilyPhotoCanEditQuiet()) {
+        const change = document.createElement('button'); change.type = 'button'; change.className = 'tool-btn secondary'; change.textContent = 'Change';
+        change.onclick = () => { done(); fpFamilyPhotoPick(); };
+        const rm = document.createElement('button'); rm.type = 'button'; rm.className = 'tool-btn secondary'; rm.textContent = 'Remove';
+        rm.onclick = async () => {
+            if (!(await fpDialog.confirm('Remove the family picture?', { title: 'Remove picture', okLabel: 'Remove', danger: true }))) return;
+            houseJobPhotosData = houseJobPhotosData.filter(p => String(p.jobId) !== FP_FAMILY_PHOTO_JOB);
+            saveData(); fpRenderFamilyPhoto(); done();
+        };
+        row.append(change, rm);
+    }
+    box.append(img, row); document.body.appendChild(box);
+}
+Object.assign(window, { fpFamilyPhotoChosen, fpFamilyPhotoPick, fpFamilyPhotoView, fpRenderFamilyPhoto });
 Object.assign(window, { fpHJAdd, fpHJToggle, fpHJEdit, fpHJDelete, fpHJPick, fpHJFilesChosen, fpHJView, renderHouseJobs });
 
 function renderAllViews() {
