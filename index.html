@@ -2413,6 +2413,36 @@ html[data-theme="dark"] .hj-pill-call{border-left-color:var(--border)}
 .hj-menu button{display:block;width:100%;min-height:44px;padding:0 12px;border:0;border-radius:10px;background:transparent;color:var(--text);font:inherit;font-size:.9rem;font-weight:700;text-align:left;cursor:pointer}
 .hj-menu button:active{background:rgba(15,23,25,.07)}
 .hj-menu .hj-menu-danger{color:var(--danger-text,#b3261e)}
+#view-addressbook .calendar-main-tabs .cal-main-tab{line-height:1.2;padding:10px 2px}
+.hol-card{display:flex;gap:12px;align-items:center;box-sizing:border-box;width:100%;margin-top:10px;padding:10px;border:1px solid var(--border,#e7eeea);border-radius:16px;background:var(--card,#fff);cursor:pointer;text-align:left;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+.hol-card:active{opacity:.85}
+.hol-card:focus-visible,.hol-hero:focus-visible,.hol-hero-add:focus-visible{outline:2px solid var(--accent,#2f7d5b);outline-offset:2px}
+.hol-thumb{flex:none;width:76px;height:76px;border-radius:14px;overflow:hidden;background:#eaf3ee;display:flex;align-items:center;justify-content:center;font-size:1.8rem}
+.hol-thumb img{width:100%;height:100%;object-fit:cover;display:block}
+.hol-card-body{min-width:0;flex:1}
+.hol-title{font-weight:800;font-size:1rem;overflow-wrap:anywhere}
+.hol-when{font-size:.8rem;color:var(--muted);line-height:1.5}
+.hol-chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.hol-chip{display:inline-block;font-size:.72rem;font-weight:800;padding:3px 9px;border-radius:9999px;background:#eaf3ee;color:var(--text)}
+.hol-topbar{display:flex;justify-content:space-between;gap:8px;margin:0 0 10px}
+.hol-topbar .tool-btn{min-height:44px}
+.hol-hero{display:block;width:100%;aspect-ratio:16/9;max-height:230px;margin:0 0 12px;padding:0;border:1px solid var(--border,#dce8e2);border-radius:16px;overflow:hidden;background:#eaf3ee;cursor:pointer}
+.hol-hero img{display:block;width:100%;height:100%;object-fit:cover}
+.hol-hero-add{display:flex;align-items:center;justify-content:center;width:100%;min-height:72px;margin:0 0 12px;padding:10px 14px;border:1.5px dashed var(--accent,#2f7d5b);border-radius:14px;background:transparent;color:var(--accent,#2f7d5b);font:inherit;font-size:.88rem;font-weight:700;cursor:pointer;touch-action:manipulation}
+.hol-h{margin:0 0 2px;font-size:1.25rem;font-weight:800;overflow-wrap:anywhere}
+.hol-notes-head{display:flex;align-items:center;justify-content:space-between}
+.hol-notes{white-space:pre-wrap;overflow-wrap:anywhere;font-size:.9rem;line-height:1.5}
+.hol-n{display:inline-block;margin-left:6px;padding:1px 8px;border-radius:9999px;background:#eaf3ee;font-size:.72rem;font-weight:800;vertical-align:middle}
+.hol-row{display:flex;align-items:center;gap:8px;padding:8px 0;border-top:1px solid var(--border,#e7eeea)}
+.hol-row:first-of-type{border-top:0}
+.hol-row.done .hol-row-name{opacity:.6}
+.hol-row-main{flex:1;min-width:0;display:flex;flex-direction:column;gap:1px}
+.hol-row-name{font-weight:700;font-size:.92rem;overflow-wrap:anywhere}
+.hol-price{font-size:.8rem;font-weight:800;color:var(--accent,#2f7d5b)}
+.hol-row-note{font-size:.8rem;color:var(--muted);overflow-wrap:anywhere}
+.hol-ico{flex:none;display:inline-flex;align-items:center;justify-content:center;min-width:40px;min-height:44px;text-decoration:none;font-size:1.05rem}
+.hol-row .todo-edit-btn{flex:none}
+html[data-theme="dark"] .hol-thumb,html[data-theme="dark"] .hol-chip,html[data-theme="dark"] .hol-n,html[data-theme="dark"] .hol-hero{background:var(--surface-2,#223137)}
 .hj-lightbox{position:fixed;inset:0;z-index:10001;background:rgba(10,18,20,.92);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:16px}
 .hj-lightbox img{max-width:100%;max-height:78vh;border-radius:8px;object-fit:contain}
 .hj-lightbox .hj-lb-actions{display:flex;gap:10px}
@@ -2490,7 +2520,7 @@ html[data-theme="dark"] .hj-item{background:var(--surface-2)!important;border-co
           </form>
           <div class="auth-message" id="auth-message" role="status" aria-live="polite"></div>
           <button class="auth-secondary" type="button" onclick="window.fpShowChildGate()">Child joining a family?</button>
-          <p class="auth-small" id="auth-version-label">Version 2.60 · build 2026-12-13.3</p>
+          <p class="auth-small" id="auth-version-label">Version 2.61 · build 2026-12-13.4</p>
           <p class="auth-small">Each adult or family member has their own account. Signing in with Google skips the email check. If you use an email and password instead, verify your email first. Then create a household or join one with an invitation code.</p>
         </div>
 
@@ -3182,6 +3212,7 @@ html[data-theme="dark"] .hj-item{background:var(--surface-2)!important;border-co
         <div class="calendar-main-tabs" role="group" aria-label="Addresses and places view">
             <button type="button" id="address-toggle-addresses" class="cal-main-tab active" onclick="setAddressPlacesView('addresses')" aria-pressed="true" style="flex:1;">📇 Address book</button>
             <button type="button" id="address-toggle-places" class="cal-main-tab" onclick="setAddressPlacesView('places')" aria-pressed="false" style="flex:1;">📍 Places to visit</button>
+            <button type="button" id="address-toggle-holidays" class="cal-main-tab" onclick="setAddressPlacesView('holidays')" aria-pressed="false" style="flex:1;">🌴 Holidays</button>
         </div>
         <div id="addressbook-addresses-panel">
             <section class="card"><div class="card-title">📇 Address Book</div><p class="tool-note">Keep important family addresses together, such as schools, relatives, friends, clubs and regular destinations.</p></section>
@@ -3210,12 +3241,16 @@ html[data-theme="dark"] .hj-item{background:var(--surface-2)!important;border-co
                 <div id="places-dynamic-list-container" style="display:flex; flex-direction:column;"></div>
             </section>
         </div>
+        <div id="addressbook-holidays-panel" style="display:none;">
+            <div id="holidays-root"></div>
+            <input type="file" id="holiday-photo-file" accept="image/*" hidden onchange="fpHolPhotoChosen(event)">
+        </div>
     </div>
 
     <!-- Account page -->
     <div id="view-account" class="view">
         <section class="card acct-head">
-            <div class="acct-head-text"><div class="card-title">⚙️ Account</div><p class="tool-note" id="app-version-label">Version 2.60 · build 2026-12-13.3</p></div>
+            <div class="acct-head-text"><div class="card-title">⚙️ Account</div><p class="tool-note" id="app-version-label">Version 2.61 · build 2026-12-13.4</p></div>
             <button type="button" class="tool-btn secondary acct-signout" onclick="fpSignOut()">Sign out</button>
         </section>
 <div class="calendar-main-tabs" role="tablist" aria-label="Account sections" id="account-tabs">
@@ -5321,7 +5356,7 @@ async function fpApproveJoinRequest(uid,approve){
 }
 window.fpApproveJoinRequest=fpApproveJoinRequest;
 
-const FP_VERSION='2.60',FP_BUILD='2026-12-13.3';
+const FP_VERSION='2.61',FP_BUILD='2026-12-13.4';
 // ================= Problem log =================
 // Keeps the last 50 problems on this phone. Adults also send a short note (error text and screen name only,
 // never lists, names of entries or email addresses) so the household owner can see what is going wrong.
@@ -7503,19 +7538,15 @@ function fpOpenGifts() {
 window.fpOpenGifts = fpOpenGifts;
 
 function setAddressPlacesView(mode) {
-    const addresses = mode === 'addresses';
-    document.getElementById('addressbook-addresses-panel').style.display = addresses ? 'block' : 'none';
-    document.getElementById('addressbook-places-panel').style.display = addresses ? 'none' : 'block';
-    const addressBtn = document.getElementById('address-toggle-addresses');
-    const placesBtn = document.getElementById('address-toggle-places');
-    addressBtn.classList.toggle('active', addresses); 
-    placesBtn.classList.toggle('active', !addresses);
-    addressBtn.setAttribute('aria-pressed', String(addresses)); 
-    placesBtn.setAttribute('aria-pressed', String(!addresses));
-    if (!addresses) {
-        fpApplyPlacesMapState();
-        setTimeout(() => initMap(), 180);
-    }
+    if (!['addresses', 'places', 'holidays'].includes(mode)) mode = 'addresses';
+    const panels = { addresses: 'addressbook-addresses-panel', places: 'addressbook-places-panel', holidays: 'addressbook-holidays-panel' };
+    const btns = { addresses: 'address-toggle-addresses', places: 'address-toggle-places', holidays: 'address-toggle-holidays' };
+    Object.keys(panels).forEach(k => {
+        const p = document.getElementById(panels[k]); if (p) p.style.display = k === mode ? 'block' : 'none';
+        const bt = document.getElementById(btns[k]); if (bt) { bt.classList.toggle('active', k === mode); bt.setAttribute('aria-pressed', String(k === mode)); }
+    });
+    if (mode === 'places') { fpApplyPlacesMapState(); setTimeout(() => initMap(), 180); }
+    if (mode === 'holidays') fpRenderHolidays(true);
 }
 
 function renderShopping() {
@@ -7609,10 +7640,11 @@ function addPlacesItem() {
 function renderPlacesView() {
     const container = document.getElementById('places-dynamic-list-container');
     const list = destinationsData.places || [];
-    const filtered = list.filter(item => filterItem(item.who));
+    const filtered = list.filter(item => item.kind !== 'holiday' && filterItem(item.who));
+    if (typeof fpRenderHolidays === 'function') fpRenderHolidays();
 
     container.innerHTML = filtered.length === 0 ? `<div class="list-empty" style="font-size:0.85rem; padding:0.8rem;">No places added yet.</div>` : list.map((item, idx) => {
-        if (!filterItem(item.who)) return '';
+        if (item.kind === 'holiday' || !filterItem(item.who)) return '';
         const displayWho = fpDisplayAssignee(item.who);
         return `
             <div class="places-scoped-item">
@@ -7687,7 +7719,7 @@ async function initMap() {
         mapMarkers.forEach(marker => mapInstance.removeLayer(marker));
         mapMarkers = [];
 
-        const allLocations = (destinationsData.places || []).filter(item => filterItem(item.who));
+        const allLocations = (destinationsData.places || []).filter(item => item.kind !== 'holiday' && filterItem(item.who));
         const bounds = [];
         for (const item of allLocations) {
             if (requestToken !== mapRequestToken) return;
@@ -9674,6 +9706,253 @@ function fpFamilyPhotoView() {
     box.append(img, row); document.body.appendChild(box);
 }
 Object.assign(window, { fpFamilyPhotoChosen, fpFamilyPhotoPick, fpFamilyPhotoView, fpRenderFamilyPhoto });
+// ---- Holiday plans (third tab under Places) ----
+// Trips sit with the shared places (marked kind:'holiday'), so they sync with no new Firestore rules.
+// Cover pictures use the household's synced picture store, like house-job pictures.
+const FP_HOL_SECTIONS = [
+    { key: 'hotels', one: 'hotel', icon: '🏨', title: 'Hotels to consider', ph: 'Add a hotel…', tick: 'Booked', price: true },
+    { key: 'sights', one: 'sight', icon: '🏛️', title: 'Sights to see', ph: 'Add a sight…', tick: 'Done' },
+    { key: 'food', one: 'restaurant', icon: '🍽️', title: 'Restaurants & food', ph: 'Add a restaurant or dish…', tick: 'Tried' },
+    { key: 'activities', one: 'activity', icon: '🎟️', title: 'Activities', ph: 'Add an activity…', tick: 'Booked' }
+];
+let fpHolOpen = null, fpHolPhotoFor = null;
+function fpHolList() { return (destinationsData.places || []).filter(p => p && p.kind === 'holiday'); }
+function fpHolFind(id) { return fpHolList().find(h => String(h.id) === String(id)); }
+function fpHolNewId() { return crypto.randomUUID ? crypto.randomUUID() : String(Date.now()) + Math.random().toString(36).slice(2, 7); }
+function fpHolCanEdit() {
+    if (fpHouseholdId && !fpCanWriteCategory('places')) { showToast('Holiday plans are view-only for your account'); return false; }
+    return true;
+}
+function fpHolCover(id) {
+    return houseJobPhotosData.filter(p => String(p.jobId) === 'hol:' + id)
+        .sort((a, b) => String(b.createdAt || '').localeCompare(String(a.createdAt || '')))[0] || null;
+}
+function fpHolFmt(iso, withYear) {
+    const d = new Date(String(iso) + 'T00:00:00'); if (isNaN(d)) return '';
+    return d.toLocaleDateString('en-GB', Object.assign({ day: 'numeric', month: 'short' }, withYear ? { year: 'numeric' } : {}));
+}
+function fpHolWhen(h) {
+    if (h.start && h.end) return fpHolFmt(h.start) + ' – ' + fpHolFmt(h.end, true);
+    return fpHolFmt(h.start || h.end, true);
+}
+function fpHolCountdown(h) {
+    const today = fpIsoToday(), s = h.start, e = h.end || h.start;
+    if (!s) return '';
+    if (today < s) {
+        const days = Math.round((new Date(s + 'T00:00:00') - new Date(today + 'T00:00:00')) / 86400000);
+        return days === 1 ? 'Tomorrow!' : days + ' days to go';
+    }
+    return today <= e ? 'On holiday now 🎉' : 'Been there ✔';
+}
+function fpHolRank(h) {
+    const today = fpIsoToday();
+    if (!h.start) return 1;
+    return (h.end || h.start) < today ? 2 : 0;
+}
+function fpHolSorted() {
+    return fpHolList().slice().sort((a, b) => fpHolRank(a) - fpHolRank(b) || String(a.start || '9999').localeCompare(String(b.start || '9999')) || String(a.createdAt || '').localeCompare(String(b.createdAt || '')));
+}
+function fpHolCardHtml(h) {
+    const id = fpSafeId(h.id), cover = fpHolCover(h.id), when = fpHolWhen(h), cd = fpHolCountdown(h);
+    const chips = FP_HOL_SECTIONS.map(s => { const n = Array.isArray(h[s.key]) ? h[s.key].length : 0; return n ? `<span class="hol-chip">${s.icon} ${n}</span>` : ''; }).join('');
+    return `<div class="hol-card" role="button" tabindex="0" onclick="fpHolOpenTrip('${id}')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();fpHolOpenTrip('${id}');}" aria-label="Open ${escapeToolText(h.title || 'trip')}">
+        <div class="hol-thumb">${cover && cover.data ? `<img src="${escapeToolText(cover.data)}" alt="">` : '🌴'}</div>
+        <div class="hol-card-body">
+            <div class="hol-title">${escapeToolText(h.title || 'Trip')}</div>
+            <div class="hol-when">${escapeToolText([when, cd].filter(Boolean).join(' · ') || 'No dates yet')}</div>
+            ${chips ? `<div class="hol-chips">${chips}</div>` : ''}
+        </div>
+    </div>`;
+}
+function fpHolListHtml() {
+    const trips = fpHolSorted();
+    return `<section class="places-scoped-card">
+        <div class="places-scoped-title">🌴 Holiday plans</div>
+        <p class="tool-note" style="margin:0 0 8px;">Plan trips together. Add somewhere, then fill it with hotels, sights, food and ideas.</p>
+        <div class="compact-scoped-add-group">
+            <input type="text" id="hol-new-title" data-keep class="places-scoped-input" style="flex:2;" placeholder="Where to? e.g. Barcelona" maxlength="80" enterkeyhint="done" onkeydown="if(event.key==='Enter')fpHolAdd()">
+            <button type="button" class="places-scoped-add-btn" onclick="fpHolAdd()">+ Add trip</button>
+        </div>
+        ${trips.length ? trips.map(fpHolCardHtml).join('') : '<div class="list-empty" style="font-size:0.85rem;padding:0.8rem;">No trips yet. Add somewhere above: Barcelona, Cornwall, anywhere.</div>'}
+    </section>`;
+}
+function fpHolSectionHtml(h, sec) {
+    const hid = fpSafeId(h.id), arr = Array.isArray(h[sec.key]) ? h[sec.key] : [];
+    const rows = arr.map(it => {
+        const eid = fpSafeId(it.id), url = fpBucketCleanUrl(it.url);
+        const q = encodeURIComponent([it.name, h.title].filter(Boolean).join(' '));
+        const nm = escapeToolText(it.name || '');
+        return `<div class="hol-row${it.done ? ' done' : ''}">
+            <input type="checkbox" class="compact-scoped-checkbox" ${it.done ? 'checked' : ''} onchange="fpHolTick('${hid}','${sec.key}','${eid}')" aria-label="${escapeToolText(sec.tick)}: ${nm}">
+            <div class="hol-row-main"><span class="hol-row-name">${nm}</span>${it.price ? `<span class="hol-price">${escapeToolText(it.price)}</span>` : ''}${it.note ? `<span class="hol-row-note">${escapeToolText(it.note)}</span>` : ''}</div>
+            <a class="hol-ico" href="https://www.google.com/maps/search/?api=1&amp;query=${q}" target="_blank" rel="noopener noreferrer" aria-label="Find ${nm} on a map">📍</a>
+            ${url ? `<a class="hol-ico" href="${escapeToolText(url)}" target="_blank" rel="noopener noreferrer" aria-label="Open link for ${nm}">🔗</a>` : ''}
+            <button type="button" class="todo-edit-btn" onclick="fpHolEditItem('${hid}','${sec.key}','${eid}')" aria-label="Edit ${nm}" title="Edit">✏️</button>
+        </div>`;
+    }).join('');
+    return `<section class="places-scoped-card hol-sec">
+        <div class="places-scoped-title">${sec.icon} ${escapeToolText(sec.title)}${arr.length ? ` <span class="hol-n">${arr.length}</span>` : ''}</div>
+        ${rows}
+        <div class="compact-scoped-add-group" style="margin-top:8px;">
+            <input type="text" id="hol-add-${sec.key}" data-keep class="places-scoped-input" placeholder="${escapeToolText(sec.ph)}" maxlength="100" enterkeyhint="done" onkeydown="if(event.key==='Enter')fpHolAddItem('${hid}','${sec.key}')">
+            <button type="button" class="places-scoped-add-btn" onclick="fpHolAddItem('${hid}','${sec.key}')">+ Add</button>
+        </div>
+    </section>`;
+}
+function fpHolDetailHtml(h) {
+    const id = fpSafeId(h.id), cover = fpHolCover(h.id), when = fpHolWhen(h), cd = fpHolCountdown(h);
+    const hero = cover && cover.data
+        ? `<button type="button" class="hol-hero" onclick="fpHolCoverView('${id}')" aria-label="View the trip picture"><img src="${escapeToolText(cover.data)}" alt="${escapeToolText(h.title || 'Trip')}"></button>`
+        : `<button type="button" class="hol-hero-add" onclick="fpHolCoverPick('${id}')">📷 Add a photo to share with the family</button>`;
+    return `<div class="hol-topbar">
+            <button type="button" class="tool-btn secondary" onclick="fpHolBack()">← All trips</button>
+            <button type="button" class="tool-btn secondary" onclick="fpHolEdit('${id}')">✏️ Edit trip</button>
+        </div>
+        <section class="places-scoped-card">
+            ${hero}
+            <h3 class="hol-h">${escapeToolText(h.title || 'Trip')}</h3>
+            <div class="hol-when">${escapeToolText(when || 'No dates yet')}${cd ? ` <span class="hol-chip">${escapeToolText(cd)}</span>` : ''}</div>
+        </section>
+        <section class="places-scoped-card">
+            <div class="places-scoped-title hol-notes-head"><span>📝 Notes</span><button type="button" class="todo-edit-btn" onclick="fpHolNotes('${id}')" aria-label="Edit notes" title="Edit">✏️</button></div>
+            ${h.notes ? `<div class="hol-notes">${escapeToolText(h.notes)}</div>` : `<button type="button" class="hol-hero-add" style="margin:0;" onclick="fpHolNotes('${id}')">+ Add notes: dates, flights, who is coming…</button>`}
+        </section>
+        ${FP_HOL_SECTIONS.map(s => fpHolSectionHtml(h, s)).join('')}`;
+}
+function fpRenderHolidays(fresh) {
+    const root = document.getElementById('holidays-root'); if (!root) return;
+    const kept = {}; let focusId = null;
+    if (!fresh) root.querySelectorAll('input[data-keep]').forEach(i => { kept[i.id] = i.value; if (document.activeElement === i) focusId = i.id; });
+    if (fpHolOpen && !fpHolFind(fpHolOpen)) fpHolOpen = null;
+    const open = fpHolOpen ? fpHolFind(fpHolOpen) : null;
+    root.innerHTML = open ? fpHolDetailHtml(open) : fpHolListHtml();
+    Object.keys(kept).forEach(id => { const n = document.getElementById(id); if (n && kept[id]) n.value = kept[id]; });
+    if (focusId) { const n = document.getElementById(focusId); if (n) n.focus(); }
+}
+function fpHolOpenTrip(id) { fpHolOpen = String(id); fpRenderHolidays(true); window.scrollTo({ top: 0 }); }
+function fpHolBack() { fpHolOpen = null; fpRenderHolidays(true); window.scrollTo({ top: 0 }); }
+function fpHolAdd() {
+    const i = document.getElementById('hol-new-title'), t = ((i && i.value) || '').trim();
+    if (!t || !fpHolCanEdit()) return;
+    const h = { id: fpHolNewId(), kind: 'holiday', title: t.slice(0, 80), who: 'family', start: '', end: '', notes: '', hotels: [], sights: [], food: [], activities: [], createdAt: new Date().toISOString() };
+    destinationsData.places.push(h);
+    if (i) i.value = '';
+    saveData(); fpHolOpen = h.id; fpRenderHolidays(true); window.scrollTo({ top: 0 });
+    showToast('Trip added');
+}
+async function fpHolEdit(id) {
+    const h = fpHolFind(id); if (!h || !fpHolCanEdit()) return;
+    const r = await fpDialog.form('Edit trip', [
+        { key: 'title', label: 'Destination', value: h.title || '', maxLength: 80 },
+        { key: 'start', label: 'Start date (optional)', type: 'date', value: h.start || '' },
+        { key: 'end', label: 'End date (optional)', type: 'date', value: h.end || '' }
+    ], { okLabel: 'Save', deleteLabel: 'Delete trip' });
+    if (!r) return;
+    if (r.__delete) {
+        const idx = destinationsData.places.indexOf(h), photos = houseJobPhotosData.filter(p => String(p.jobId) === 'hol:' + h.id);
+        destinationsData.places.splice(idx, 1);
+        houseJobPhotosData = houseJobPhotosData.filter(p => String(p.jobId) !== 'hol:' + h.id);
+        fpHolOpen = null; saveData(); fpRenderHolidays(true);
+        showUndoToast('Trip deleted', () => {
+            destinationsData.places.splice(Math.min(idx, destinationsData.places.length), 0, h);
+            houseJobPhotosData = houseJobPhotosData.concat(photos);
+            saveData(); fpRenderHolidays(true);
+        });
+        return;
+    }
+    const t = String(r.title || '').trim();
+    if (!t) { showToast('Please enter a destination'); return; }
+    let s = /^\d{4}-\d{2}-\d{2}$/.test(r.start || '') ? r.start : '', e = /^\d{4}-\d{2}-\d{2}$/.test(r.end || '') ? r.end : '';
+    if (s && e && e < s) { const x = s; s = e; e = x; }
+    h.title = t.slice(0, 80); h.start = s; h.end = e;
+    saveData(); fpRenderHolidays();
+}
+async function fpHolNotes(id) {
+    const h = fpHolFind(id); if (!h || !fpHolCanEdit()) return;
+    const r = await fpDialog.form('Notes: ' + (h.title || 'trip'), [{ key: 'notes', label: 'Notes', type: 'textarea', rows: 8, value: h.notes || '' }], { okLabel: 'Save' });
+    if (!r || r.__delete) return;
+    h.notes = String(r.notes || '').trim().slice(0, 4000);
+    saveData(); fpRenderHolidays();
+}
+function fpHolAddItem(hid, key) {
+    const h = fpHolFind(hid); if (!h || !fpHolCanEdit()) return;
+    const i = document.getElementById('hol-add-' + key), name = ((i && i.value) || '').trim();
+    if (!name) return;
+    if (!Array.isArray(h[key])) h[key] = [];
+    h[key].push({ id: fpHolNewId(), name: name.slice(0, 100), note: '', url: '', price: '', done: false });
+    if (i) i.value = '';
+    saveData(); fpRenderHolidays();
+    setTimeout(() => { const n = document.getElementById('hol-add-' + key); if (n) n.focus(); }, 0);
+}
+function fpHolTick(hid, key, eid) {
+    const h = fpHolFind(hid); const it = h && (h[key] || []).find(x => String(x.id) === String(eid));
+    if (!it || !fpHolCanEdit()) { fpRenderHolidays(); return; }
+    it.done = !it.done; saveData(); fpRenderHolidays();
+}
+async function fpHolEditItem(hid, key, eid) {
+    const h = fpHolFind(hid); if (!h || !fpHolCanEdit()) return;
+    const sec = FP_HOL_SECTIONS.find(s => s.key === key), arr = h[key] || [];
+    const idx = arr.findIndex(x => String(x.id) === String(eid));
+    if (!sec || idx < 0) return;
+    const it = arr[idx];
+    const fields = [{ key: 'name', label: 'Name', value: it.name || '', maxLength: 100 }];
+    if (sec.price) fields.push({ key: 'price', label: 'Price (optional)', value: it.price || '', maxLength: 40 });
+    fields.push({ key: 'note', label: 'Note (optional)', value: it.note || '', maxLength: 200 }, { key: 'url', label: 'Link (optional)', type: 'url', value: it.url || '', maxLength: 300 });
+    const r = await fpDialog.form('Edit ' + sec.one, fields, { okLabel: 'Save', deleteLabel: 'Delete' });
+    if (!r) return;
+    if (r.__delete) { fpUndoRemove(() => h[key], idx, fpRenderHolidays, 'Removed'); return; }
+    const name = String(r.name || '').trim();
+    if (!name) { showToast('Please enter a name'); return; }
+    it.name = name.slice(0, 100); it.note = String(r.note || '').trim().slice(0, 200);
+    it.url = fpBucketCleanUrl(r.url); if (sec.price) it.price = String(r.price || '').trim().slice(0, 40);
+    saveData(); fpRenderHolidays();
+}
+function fpHolCoverPick(id) {
+    if (!fpHolCanEdit()) return;
+    if (!fpHouseholdId) { showToast('Connect to your household to add pictures'); return; }
+    if (!fpCanWriteCategory('houseJobPhotos')) { showToast('Pictures need To-do & jobs access'); return; }
+    fpHolPhotoFor = String(id);
+    const f = document.getElementById('holiday-photo-file'); if (f) { f.value = ''; f.click(); }
+}
+async function fpHolPhotoChosen(e) {
+    const file = Array.from(e.target.files || []).find(f => /^image\//.test(f.type));
+    e.target.value = '';
+    const id = fpHolPhotoFor; fpHolPhotoFor = null;
+    if (!file || !id || !fpHolFind(id)) return;
+    try {
+        showToast('Preparing picture…');
+        const data = await fpHJCompress(file);
+        houseJobPhotosData = houseJobPhotosData.filter(p => String(p.jobId) !== 'hol:' + id);
+        houseJobPhotosData.push({ id: fpHolNewId(), jobId: 'hol:' + id, data, createdAt: new Date().toISOString() });
+        saveData(); fpRenderHolidays();
+        showToast('Picture saved');
+    } catch (err) {
+        console.error('Holiday picture failed:', err);
+        showToast(err.message || 'Could not save the picture. Please try again.');
+    }
+}
+function fpHolCoverView(id) {
+    const h = fpHolFind(id), ph = h && fpHolCover(id); if (!ph) return;
+    const box = document.createElement('div'); box.className = 'hj-lightbox'; box.setAttribute('role', 'dialog'); box.setAttribute('aria-modal', 'true');
+    const img = document.createElement('img'); img.src = ph.data; img.alt = h.title || 'Trip';
+    const row = document.createElement('div'); row.className = 'hj-lb-actions';
+    const done = () => { box.remove(); document.removeEventListener('keydown', onKey, true); };
+    const onKey = ev => { if (ev.key === 'Escape') done(); };
+    document.addEventListener('keydown', onKey, true);
+    box.addEventListener('click', ev => { if (ev.target === box) done(); });
+    const mk = (label, cls, fn) => { const b = document.createElement('button'); b.type = 'button'; b.className = cls; b.textContent = label; b.onclick = fn; return b; };
+    row.append(
+        mk('Close', 'tool-btn', done),
+        mk('Change', 'tool-btn secondary', () => { done(); fpHolCoverPick(id); }),
+        mk('Remove', 'tool-btn secondary', () => {
+            if (!fpHolCanEdit()) return;
+            houseJobPhotosData = houseJobPhotosData.filter(p => String(p.jobId) !== 'hol:' + id);
+            saveData(); fpRenderHolidays(); done();
+        })
+    );
+    box.append(img, row); document.body.appendChild(box);
+}
+Object.assign(window, { fpRenderHolidays, fpHolOpenTrip, fpHolBack, fpHolAdd, fpHolEdit, fpHolNotes, fpHolAddItem, fpHolTick, fpHolEditItem, fpHolCoverPick, fpHolPhotoChosen, fpHolCoverView, setAddressPlacesView });
 Object.assign(window, { fpHJMenu, fpHJQuotes_open, fpHJTradesman, fpHJQuoteEdit, fpHJAdd, fpHJToggle, fpHJEdit, fpHJDelete, fpHJPick, fpHJFilesChosen, fpHJView, renderHouseJobs });
 
 function renderAllViews() {
