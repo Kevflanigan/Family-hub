@@ -10002,14 +10002,16 @@ async function fpHolEditItem(hid, key, eid) {
     const fields = [{ key: 'name', label: 'Name', value: it.name || '', maxLength: 100 }];
     if (sec.price) fields.push({ key: 'price', label: 'Price (optional)', value: it.price || '', maxLength: 40 });
     if (sec.day) fields.push({ key: 'date', label: 'Day (optional)', type: 'date', value: it.date || '' });
+    fields.push({ key: 'addr', label: 'Address or postcode (optional, for the map)', value: it.addr || '', maxLength: 150 });
     fields.push({ key: 'note', label: 'Note (optional)', value: it.note || '', maxLength: 200 }, { key: 'url', label: 'Link (optional)', type: 'url', value: it.url || '', maxLength: 300 });
     const r = await fpDialog.form('Edit ' + sec.one, fields, { okLabel: 'Save', deleteLabel: 'Delete' });
     if (!r) return;
     if (r.__delete) { fpUndoRemove(() => h[key], idx, fpRenderHolidays, 'Removed'); return; }
     const name = String(r.name || '').trim();
     if (!name) { showToast('Please enter a name'); return; }
-    if (name !== it.name) { delete it.lat; delete it.lng; delete it.geoMiss; }
-    it.name = name.slice(0, 100); it.note = String(r.note || '').trim().slice(0, 200);
+    const addrNew = String(r.addr || '').trim().slice(0, 150);
+    if (name !== it.name || addrNew !== String(it.addr || '')) { delete it.lat; delete it.lng; delete it.geoMiss; }
+    it.addr = addrNew; it.name = name.slice(0, 100); it.note = String(r.note || '').trim().slice(0, 200);
     it.url = fpBucketCleanUrl(r.url); if (sec.day) it.date = fpHolValidDate(r.date); if (sec.price) it.price = String(r.price || '').trim().slice(0, 40);
     saveData(); fpRenderHolidays();
 }
@@ -10210,15 +10212,33 @@ function fpHolMapClose() {
     document.removeEventListener('keydown', fpHolMapKey, true);
 }
 function fpHolMapKey(e) { if (e.key === 'Escape') fpHolMapClose(); }
-async function fpHolGeocode(h, it) {
-    const q = [it.name, h.title].filter(Boolean).join(', ');
+let fpHolNetFail = false;
+async function fpHolGeoTry(url, pick) {
     try {
-        const res = await fetch('https://nominatim.openstreetmap.org/search?format=json&limit=1&q=' + encodeURIComponent(q), { headers: { 'Accept-Language': 'en' } });
-        if (!res.ok) return false;
-        const j = await res.json(), lat = parseFloat(j && j[0] && j[0].lat), lng = parseFloat(j && j[0] && j[0].lon);
-        if (Number.isFinite(lat) && Number.isFinite(lng)) { it.lat = lat; it.lng = lng; delete it.geoMiss; return true; }
-        it.geoMiss = fpIsoToday(); return false;
-    } catch (_) { return false; }
+        const res = await fetch(url, { headers: { 'Accept': 'application/json' } });
+        if (!res.ok) { fpHolNetFail = true; return null; }
+        const p = pick(await res.json());
+        return p && Number.isFinite(p.lat) && Number.isFinite(p.lng) ? p : null;
+    } catch (_) { fpHolNetFail = true; return null; }
+}
+async function fpHolGeocode(h, it) {
+    fpHolNetFail = false;
+    const addr = String(it.addr || '').trim(), name = String(it.name || '').trim(), title = String(h.title || '').trim();
+    const nom = q => fpHolGeoTry('https://nominatim.openstreetmap.org/search?format=json&limit=1&q=' + encodeURIComponent(q),
+        j => j && j[0] ? { lat: parseFloat(j[0].lat), lng: parseFloat(j[0].lon) } : null);
+    let p = null;
+    if (/^[A-Za-z]{1,2}\d[A-Za-z\d]?\s*\d[A-Za-z]{2}$/.test(addr)) {
+        p = await fpHolGeoTry('https://api.postcodes.io/postcodes/' + encodeURIComponent(addr.replace(/\s+/g, ' ')),
+            j => j && j.result ? { lat: j.result.latitude, lng: j.result.longitude } : null);
+    }
+    const tries = [addr && [addr, title].join(', '), addr, [name, title].filter(Boolean).join(', '), name].filter((q, i, a2) => q && a2.indexOf(q) === i);
+    for (let i = 0; !p && i < tries.length; i++) {
+        if (i) await new Promise(r => setTimeout(r, 1100));
+        p = await nom(tries[i]);
+    }
+    if (p) { it.lat = p.lat; it.lng = p.lng; delete it.geoMiss; return true; }
+    if (!fpHolNetFail) it.geoMiss = fpIsoToday();
+    return false;
 }
 async function fpHolMapOpen(hid, focusKey, focusId) {
     const h = fpHolFind(hid); if (!h) return;
@@ -10255,7 +10275,7 @@ async function fpHolMapOpen(hid, focusKey, focusId) {
         const pin = FP_HOL_PIN[p.k], ok = placed(p);
         card.dataset.k = p.k; card.hidden = false; card.textContent = '';
         const t = document.createElement('div'); t.className = 'hol-row-name'; t.textContent = p.it.name || 'Place';
-        const c = document.createElement('div'); c.className = 'hol-row-note'; c.textContent = pin.i + ' ' + pin.l + (ok ? '' : ' · not found on the map');
+        const c = document.createElement('div'); c.className = 'hol-row-note'; c.textContent = pin.i + ' ' + pin.l + (ok ? '' : ' · not found. Add an address or postcode in its edit form');
         const row = document.createElement('div'); row.className = 'hol-map-card-actions';
         const dir = document.createElement('a'); dir.className = 'tool-btn primary'; dir.target = '_blank'; dir.rel = 'noopener noreferrer'; dir.textContent = 'Directions';
         dir.href = ok ? `https://www.google.com/maps/dir/?api=1&destination=${p.it.lat},${p.it.lng}` : 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent([p.it.name, h.title].filter(Boolean).join(' '));
@@ -10291,7 +10311,7 @@ async function fpHolMapOpen(hid, focusKey, focusId) {
     if (changed) saveData();
     if (tok !== fpHolMapTok) return;
     const missing = items.filter(p => !placed(p)).length;
-    status.textContent = missing ? `${missing} place${missing === 1 ? '' : 's'} could not be found. Try a fuller name or address.` : '';
+    status.textContent = missing ? (fpHolNetFail ? 'Could not reach the map search. Check your connection and reopen the map.' : `${missing} place${missing === 1 ? '' : 's'} not found. Add an address or postcode in the place's edit form.`) : '';
 }
 Object.assign(window, { fpHolWhoEdit, fpHolWhoTick, fpHolPickFlight, fpHolEditFlight, fpHolMapOpen, fpHolEditDates, fpHolPickDates, fpRenderHolidays, fpHolOpenTrip, fpHolBack, fpHolAdd, fpHolEdit, fpHolNotes, fpHolAddItem, fpHolTick, fpHolEditItem, fpHolCoverPick, fpHolPhotoChosen, fpHolCoverView, setAddressPlacesView });
 Object.assign(window, { fpHJMenu, fpHJQuotes_open, fpHJTradesman, fpHJQuoteEdit, fpHJAdd, fpHJToggle, fpHJEdit, fpHJDelete, fpHJPick, fpHJFilesChosen, fpHJView, renderHouseJobs });
