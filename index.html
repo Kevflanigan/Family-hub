@@ -2457,14 +2457,14 @@ html[data-theme="dark"] .hj-pill-call{border-left-color:var(--border)}
 .hol-pin-btn{border:0;background:transparent;cursor:pointer;padding:0}
 .hol-flash{animation:holflash 2s ease}
 @keyframes holflash{0%,60%{background:#eaf3ee}100%{background:transparent}}
-.hol-map-view{position:fixed;inset:0;z-index:1500;display:flex;flex-direction:column;background:var(--card,#fff);color:var(--text)}
+.hol-map-view{position:fixed;inset:0;z-index:100000;display:flex;flex-direction:column;background:var(--card,#fff);color:var(--text)}
 .hol-map-head{display:flex;align-items:center;gap:10px;padding:10px 12px;padding-top:max(10px,env(safe-area-inset-top))}
 .hol-map-title{font-weight:800;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .hol-map-filters{display:flex;gap:6px;padding:0 12px 8px;overflow-x:auto}
 .hol-map-filters .hol-who-chip{flex:none}
 .hol-map-wrap{position:relative;flex:1;min-height:0}
 #hol-map-canvas{position:absolute;inset:0}
-.hol-map-status{position:absolute;top:8px;left:50%;transform:translateX(-50%);z-index:600;max-width:90%;padding:6px 12px;border-radius:9999px;background:var(--card,#fff);border:1px solid var(--border,#e7eeea);font-size:.78rem;font-weight:700}
+.hol-map-status{padding:2px 12px 8px;text-align:center;font-size:.78rem;font-weight:700;color:var(--muted)}
 .hol-map-status:empty{display:none}
 .hol-map-card{position:absolute;left:10px;right:10px;bottom:calc(10px + env(safe-area-inset-bottom));z-index:700;padding:12px;border:1px solid var(--border,#e7eeea);border-radius:16px;background:var(--card,#fff);box-shadow:0 4px 18px rgba(0,0,0,.15)}
 .hol-map-card[hidden]{display:none}
@@ -10258,7 +10258,7 @@ async function fpHolGeocode(h, it) {
         p = await steps[i]();
     }
     if (p) { it.lat = p.lat; it.lng = p.lng; delete it.geoMiss; return true; }
-    if (!fpHolNetFail) it.geoMiss = fpIsoToday();
+    if (!fpHolNetFail) it.geoMiss = 'v3:' + fpIsoToday();
     return false;
 }
 async function fpHolMapOpen(hid, focusKey, focusId) {
@@ -10268,7 +10268,7 @@ async function fpHolMapOpen(hid, focusKey, focusId) {
     const tok = fpHolMapTok;
     const ov = document.createElement('div'); ov.id = 'hol-map-view'; ov.className = 'hol-map-view'; ov.setAttribute('role', 'dialog'); ov.setAttribute('aria-modal', 'true');
     ov.innerHTML = `<div class="hol-map-head"><button type="button" class="tool-btn secondary" id="hol-map-x">← Back</button><div class="hol-map-title">${escapeToolText(h.title || 'Trip')} map</div></div>
-        <div class="hol-map-filters" id="hol-map-filters"></div><div class="hol-map-wrap"><div id="hol-map-canvas"></div><div class="hol-map-status" id="hol-map-status"></div><div class="hol-map-card" id="hol-map-card" hidden></div></div>`;
+        <div class="hol-map-filters" id="hol-map-filters"></div><div class="hol-map-status" id="hol-map-status"></div><div class="hol-map-wrap"><div id="hol-map-canvas"></div><div class="hol-map-card" id="hol-map-card" hidden></div></div>`;
     document.body.appendChild(ov);
     document.addEventListener('keydown', fpHolMapKey, true);
     document.getElementById('hol-map-x').onclick = fpHolMapClose;
@@ -10316,7 +10316,7 @@ async function fpHolMapOpen(hid, focusKey, focusId) {
     if (!items.length) { status.textContent = 'Nothing saved yet. Add hotels, sights, food or activities first.'; return; }
     items.forEach(addMarker); fit();
     const focus = focusId ? items.find(p => p.k === focusKey && String(p.it.id) === String(focusId)) : null;
-    const todo = items.filter(p => !placed(p) && p.it.geoMiss !== fpIsoToday());
+    const todo = items.filter(p => !placed(p) && p.it.geoMiss !== 'v3:' + fpIsoToday());
     if (focus && todo.includes(focus)) todo.splice(todo.indexOf(focus), 1), todo.unshift(focus);
     if (focus && placed(focus)) select(focus);
     let changed = false, left = todo.length;
