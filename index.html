@@ -9744,7 +9744,8 @@ const FP_HOL_SECTIONS = [
     { key: 'hotels', one: 'hotel', icon: '🏨', title: 'Hotels to consider', ph: 'Add a hotel…', tick: 'Booked', price: true },
     { key: 'sights', one: 'sight', icon: '🏛️', title: 'Sights to see', ph: 'Add a sight…', tick: 'Done', day: true },
     { key: 'food', one: 'restaurant', icon: '🍽️', title: 'Restaurants & food', ph: 'Add a restaurant or dish…', tick: 'Tried', day: true },
-    { key: 'activities', one: 'activity', icon: '🎟️', title: 'Activities', ph: 'Add an activity…', tick: 'Booked', day: true }
+    { key: 'activities', one: 'activity', icon: '🎟️', title: 'Activities', ph: 'Add an activity…', tick: 'Booked', day: true },
+    { key: 'landmarks', one: 'landmark', icon: '🚉', title: 'Landmarks & transport', ph: 'Add a station, airport or landmark…', tick: 'Done' }
 ];
 let fpHolOpen = null, fpHolPhotoFor = null;
 function fpHolList() { return (destinationsData.places || []).filter(p => p && p.kind === 'holiday'); }
@@ -10066,7 +10067,8 @@ const FP_HOL_PIN = {
     hotels: { c: '#3b6fd4', l: 'Hotel', f: 'Hotels', i: '🏨' },
     sights: { c: '#8e5bd0', l: 'Sight', f: 'Sights', i: '🏛️' },
     food: { c: '#e0782b', l: 'Food', f: 'Food', i: '🍽️' },
-    activities: { c: '#1f9d8f', l: 'Activity', f: 'Activities', i: '🎟️' }
+    activities: { c: '#1f9d8f', l: 'Activity', f: 'Activities', i: '🎟️' },
+    landmarks: { c: '#64748b', l: 'Landmark', f: 'Landmarks', i: '🚉' }
 };
 function fpHolModal(title, build, okLabel) {
     return new Promise(resolve => {
@@ -10284,7 +10286,7 @@ async function fpHolMapOpen(hid, focusKey, focusId) {
         const box = document.getElementById('hol-map-filters'); if (!box) return;
         box.textContent = '';
         const mk = (label, active, color, fn) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'hol-who-chip' + (active ? ' on' : ''); b.setAttribute('aria-pressed', active ? 'true' : 'false'); if (color) b.style.setProperty('--pc', color); b.textContent = label; b.onclick = fn; box.appendChild(b); };
-        mk('All', on.size === 4, '', () => { Object.keys(FP_HOL_PIN).forEach(k => on.add(k)); refresh(); });
+        mk('All', on.size === Object.keys(FP_HOL_PIN).length, '', () => { Object.keys(FP_HOL_PIN).forEach(k => on.add(k)); refresh(); });
         Object.keys(FP_HOL_PIN).forEach(k => mk(FP_HOL_PIN[k].f, on.has(k), FP_HOL_PIN[k].c, () => { on.has(k) ? on.delete(k) : on.add(k); refresh(); }));
     };
     const refresh = () => {
@@ -10313,7 +10315,7 @@ async function fpHolMapOpen(hid, focusKey, focusId) {
     };
     const fit = () => { const pts = [...markers.keys()].map(p => [p.it.lat, p.it.lng]); if (pts.length) map.fitBounds(pts, { padding: [40, 40], maxZoom: 15 }); };
     refresh();
-    if (!items.length) { status.textContent = 'Nothing saved yet. Add hotels, sights, food or activities first.'; return; }
+    if (!items.length) { status.textContent = 'Nothing saved yet. Add hotels, sights, food, activities or landmarks first.'; return; }
     items.forEach(addMarker); fit();
     const focus = focusId ? items.find(p => p.k === focusKey && String(p.it.id) === String(focusId)) : null;
     const todo = items.filter(p => !placed(p) && p.it.geoMiss !== 'v3:' + fpIsoToday());
