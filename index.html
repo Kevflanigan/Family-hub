@@ -10221,20 +10221,41 @@ async function fpHolGeoTry(url, pick) {
         return p && Number.isFinite(p.lat) && Number.isFinite(p.lng) ? p : null;
     } catch (_) { fpHolNetFail = true; return null; }
 }
+function fpHolKm(a, b) {
+    const R = 6371, rad = x => x * Math.PI / 180, dLat = rad(b.lat - a.lat), dLng = rad(b.lng - a.lng);
+    const q = Math.sin(dLat / 2) ** 2 + Math.cos(rad(a.lat)) * Math.cos(rad(b.lat)) * Math.sin(dLng / 2) ** 2;
+    return 2 * R * Math.asin(Math.sqrt(q));
+}
+async function fpHolDest(h) {
+    const t = String(h.title || '').trim();
+    if (!t) return null;
+    if (h.geo && h.geoFor === t) return h.geo;
+    const g = await fpHolGeoTry('https://nominatim.openstreetmap.org/search?format=json&limit=1&q=' + encodeURIComponent(t),
+        j => j && j[0] ? { lat: parseFloat(j[0].lat), lng: parseFloat(j[0].lon) } : null);
+    if (g) { h.geo = g; h.geoFor = t; }
+    return g;
+}
 async function fpHolGeocode(h, it) {
     fpHolNetFail = false;
     const addr = String(it.addr || '').trim(), name = String(it.name || '').trim(), title = String(h.title || '').trim();
-    const nom = q => fpHolGeoTry('https://nominatim.openstreetmap.org/search?format=json&limit=1&q=' + encodeURIComponent(q),
-        j => j && j[0] ? { lat: parseFloat(j[0].lat), lng: parseFloat(j[0].lon) } : null);
+    const dest = await fpHolDest(h);
+    const near = p => !dest || !p || fpHolKm(dest, p) <= 100;
+    const photon = q => fpHolGeoTry('https://photon.komoot.io/api/?limit=5&lang=en&q=' + encodeURIComponent(q) + (dest ? `&lat=${dest.lat}&lon=${dest.lng}` : ''),
+        j => { const f = ((j && j.features) || []).map(x => ({ lat: x.geometry.coordinates[1], lng: x.geometry.coordinates[0] })).find(near); return f || null; });
+    const nom = (q, bound) => fpHolGeoTry('https://nominatim.openstreetmap.org/search?format=json&limit=3&q=' + encodeURIComponent(q) +
+        (bound && dest ? `&viewbox=${dest.lng - 0.5},${dest.lat + 0.4},${dest.lng + 0.5},${dest.lat - 0.4}&bounded=1` : ''),
+        j => ((j || []).map(x => ({ lat: parseFloat(x.lat), lng: parseFloat(x.lon) })).find(near)) || null);
     let p = null;
     if (/^[A-Za-z]{1,2}\d[A-Za-z\d]?\s*\d[A-Za-z]{2}$/.test(addr)) {
         p = await fpHolGeoTry('https://api.postcodes.io/postcodes/' + encodeURIComponent(addr.replace(/\s+/g, ' ')),
             j => j && j.result ? { lat: j.result.latitude, lng: j.result.longitude } : null);
     }
-    const tries = [addr && [addr, title].join(', '), addr, [name, title].filter(Boolean).join(', '), name].filter((q, i, a2) => q && a2.indexOf(q) === i);
-    for (let i = 0; !p && i < tries.length; i++) {
-        if (i) await new Promise(r => setTimeout(r, 1100));
-        p = await nom(tries[i]);
+    const steps = [];
+    if (addr) steps.push(() => photon([addr, title].join(', ')), () => nom([addr, title].join(', ')));
+    if (name) steps.push(() => photon(name), () => nom(name, true), () => photon([name, title].join(' ')), () => nom([name, title].join(', ')));
+    for (let i = 0; !p && i < steps.length; i++) {
+        if (i) await new Promise(r => setTimeout(r, 400));
+        p = await steps[i]();
     }
     if (p) { it.lat = p.lat; it.lng = p.lng; delete it.geoMiss; return true; }
     if (!fpHolNetFail) it.geoMiss = fpIsoToday();
@@ -10302,7 +10323,7 @@ async function fpHolMapOpen(hid, focusKey, focusId) {
     for (const p of todo) {
         if (tok !== fpHolMapTok) { if (changed) saveData(); return; }
         status.textContent = `Locating ${left} place${left === 1 ? '' : 's'}…`;
-        if (changed || p !== todo[0]) await new Promise(r => setTimeout(r, 1100));
+        if (changed || p !== todo[0]) await new Promise(r => setTimeout(r, 500));
         if (tok !== fpHolMapTok) { if (changed) saveData(); return; }
         const ok = await fpHolGeocode(h, p.it); changed = true; left--;
         if (ok) { addMarker(p); if (p === focus) select(p); else if (!focus) fit(); }
