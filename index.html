@@ -2442,6 +2442,35 @@ html[data-theme="dark"] .hj-pill-call{border-left-color:var(--border)}
 .hol-row-note{font-size:.8rem;color:var(--muted);overflow-wrap:anywhere}
 .hol-ico{flex:none;display:inline-flex;align-items:center;justify-content:center;min-width:40px;min-height:44px;text-decoration:none;font-size:1.05rem}
 .hol-row .todo-edit-btn{flex:none}
+.hol-hero-meta{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.hol-tbc{color:var(--muted);font-style:italic}
+.hol-pill{flex:none;min-height:40px;padding:0 14px;border:1px solid #cfe2d8;border-radius:9999px;background:#eaf3ee;color:var(--text);font:inherit;font-size:.82rem;font-weight:800;cursor:pointer;touch-action:manipulation}
+.hol-who{margin-top:10px;padding-top:8px;border-top:1px solid var(--border,#e7eeea)}
+.hol-who-head{display:flex;align-items:center;justify-content:space-between;font-size:.85rem;font-weight:800}
+.hol-who-list,.hol-who-pick{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0}
+.hol-who-add{display:block;width:100%;margin-top:10px;min-height:44px;border:1px dashed var(--border,#cfe2d8);border-radius:12px;background:transparent;color:var(--muted);font:inherit;font-size:.85rem;font-weight:700;cursor:pointer}
+.hol-who-chip{min-height:36px;padding:0 12px;border:1.5px solid var(--pc,#cfe2d8);border-radius:9999px;background:transparent;color:var(--text);font:inherit;font-size:.82rem;font-weight:700;cursor:pointer;touch-action:manipulation}
+.hol-who-chip.on{background:var(--pc,#eaf3ee);border-color:var(--pc,var(--accent,#2f7d5b))}
+.hol-who-chip.on[style]{color:#fff}
+.hol-radio{flex:none;width:22px;height:22px;margin:0 2px;padding:0;border:2px solid var(--accent,#2f7d5b);border-radius:50%;background:transparent;cursor:pointer;position:relative;touch-action:manipulation}
+.hol-radio.on::after{content:"";position:absolute;inset:3px;border-radius:50%;background:var(--accent,#2f7d5b)}
+.hol-pin-btn{border:0;background:transparent;cursor:pointer;padding:0}
+.hol-flash{animation:holflash 2s ease}
+@keyframes holflash{0%,60%{background:#eaf3ee}100%{background:transparent}}
+.hol-map-view{position:fixed;inset:0;z-index:1500;display:flex;flex-direction:column;background:var(--card,#fff);color:var(--text)}
+.hol-map-head{display:flex;align-items:center;gap:10px;padding:10px 12px;padding-top:max(10px,env(safe-area-inset-top))}
+.hol-map-title{font-weight:800;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.hol-map-filters{display:flex;gap:6px;padding:0 12px 8px;overflow-x:auto}
+.hol-map-filters .hol-who-chip{flex:none}
+.hol-map-wrap{position:relative;flex:1;min-height:0}
+#hol-map-canvas{position:absolute;inset:0}
+.hol-map-status{position:absolute;top:8px;left:50%;transform:translateX(-50%);z-index:600;max-width:90%;padding:6px 12px;border-radius:9999px;background:var(--card,#fff);border:1px solid var(--border,#e7eeea);font-size:.78rem;font-weight:700}
+.hol-map-status:empty{display:none}
+.hol-map-card{position:absolute;left:10px;right:10px;bottom:calc(10px + env(safe-area-inset-bottom));z-index:700;padding:12px;border:1px solid var(--border,#e7eeea);border-radius:16px;background:var(--card,#fff);box-shadow:0 4px 18px rgba(0,0,0,.15)}
+.hol-map-card[hidden]{display:none}
+.hol-map-card-actions{display:flex;gap:8px;margin-top:10px}
+.hol-map-card-actions .tool-btn{flex:1;min-height:44px;text-align:center;text-decoration:none;display:inline-flex;align-items:center;justify-content:center}
+.hol-pin span{display:flex;align-items:center;justify-content:center;width:34px;height:34px;border-radius:50%;border:2px solid #fff;box-shadow:0 2px 6px rgba(0,0,0,.35);font-size:16px}
 .hol-pick{flex:none;min-height:44px;padding:0 14px;border:1px solid #cfe2d8;border-radius:9999px;background:#eaf3ee;color:var(--text);font:inherit;font-size:.82rem;font-weight:800;cursor:pointer;touch-action:manipulation}
 html[data-theme="dark"] .hol-pick{background:var(--surface-2,#223137);border-color:var(--border)}
 html[data-theme="dark"] .hol-thumb,html[data-theme="dark"] .hol-chip,html[data-theme="dark"] .hol-n,html[data-theme="dark"] .hol-hero{background:var(--surface-2,#223137)}
@@ -9792,10 +9821,10 @@ function fpHolSectionHtml(h, sec) {
         const eid = fpSafeId(it.id), url = fpBucketCleanUrl(it.url);
         const q = encodeURIComponent([it.name, h.title].filter(Boolean).join(' '));
         const nm = escapeToolText(it.name || '');
-        return `<div class="hol-row${it.done ? ' done' : ''}">
+        return `<div class="hol-row${it.done ? ' done' : ''}" id="hol-it-${eid}">
             <input type="checkbox" class="compact-scoped-checkbox" ${it.done ? 'checked' : ''} onchange="fpHolTick('${hid}','${sec.key}','${eid}')" aria-label="${escapeToolText(sec.tick)}: ${nm}">
             <div class="hol-row-main"><span class="hol-row-name">${nm}</span>${it.price ? `<span class="hol-price">${escapeToolText(it.price)}</span>` : ''}${it.date ? `<span class="hol-price">📅 ${escapeToolText(fpHolDay(it.date))}</span>` : ''}${it.note ? `<span class="hol-row-note">${escapeToolText(it.note)}</span>` : ''}</div>
-            <a class="hol-ico" href="https://www.google.com/maps/search/?api=1&amp;query=${q}" target="_blank" rel="noopener noreferrer" aria-label="Find ${nm} on a map">📍</a>
+            <button type="button" class="hol-ico hol-pin-btn" onclick="fpHolMapOpen('${hid}','${sec.key}','${eid}')" aria-label="Show ${nm} on the trip map" title="Show on map">📍</button>
             ${url ? `<a class="hol-ico" href="${escapeToolText(url)}" target="_blank" rel="noopener noreferrer" aria-label="Open link for ${nm}">🔗</a>` : ''}
             <button type="button" class="todo-edit-btn" onclick="fpHolEditItem('${hid}','${sec.key}','${eid}')" aria-label="Edit ${nm}" title="Edit">✏️</button>
         </div>`;
@@ -9814,19 +9843,20 @@ function fpHolDatesHtml(h) {
     const rows = opts.map(o => {
         const oid = fpSafeId(o.id), chosen = h.start === o.start && (h.end || '') === (o.end || '');
         return `<div class="hol-row${chosen ? ' done' : ''}">
-            <div class="hol-row-main"><span class="hol-row-name">${escapeToolText(fpHolRangeText(o))}</span>${chosen ? '<span class="hol-price">✔ Chosen</span>' : ''}</div>
-            ${chosen ? '' : `<button type="button" class="hol-pick" onclick="fpHolPickDates('${id}','${oid}')">Choose</button>`}
+            <div class="hol-row-main"><span class="hol-row-name">${escapeToolText(fpHolRangeText(o))}</span>${chosen ? '<span class="hol-price">✔ Trip dates</span>' : ''}</div>
+            ${chosen ? '' : `<button type="button" class="hol-pick" onclick="fpHolPickDates('${id}','${oid}')">Use dates</button>`}
             <button type="button" class="todo-edit-btn" onclick="fpHolEditDates('${id}','${oid}')" aria-label="Edit dates" title="Edit">✏️</button>
         </div>`;
     }).join('');
     return `<section class="places-scoped-card">
         <div class="places-scoped-title">📅 Possible dates${opts.length ? ` <span class="hol-n">${opts.length}</span>` : ''}</div>
-        ${rows || '<p class="tool-note" style="margin:0 0 8px;">Not sure when yet? Add the dates you are considering, then choose one.</p>'}
+        ${rows || '<p class="tool-note" style="margin:0 0 8px;">Not sure when yet? Add the broad windows you are considering, then tap "Use dates" on one.</p>'}
         <button type="button" class="hol-hero-add" style="margin:8px 0 0;min-height:48px;" onclick="fpHolEditDates('${id}','')">+ Add possible dates</button>
     </section>`;
 }
 function fpHolDetailHtml(h) {
-    const id = fpSafeId(h.id), cover = fpHolCover(h.id), when = fpHolWhen(h), cd = fpHolCountdown(h);
+    const id = fpSafeId(h.id), cover = fpHolCover(h.id), cd = fpHolCountdown(h);
+    const when = (h.start || h.end) ? fpHolWhen(h) : '';
     const hero = cover && cover.data
         ? `<button type="button" class="hol-hero" onclick="fpHolCoverView('${id}')" aria-label="View the trip picture"><img src="${escapeToolText(cover.data)}" alt="${escapeToolText(h.title || 'Trip')}"></button>`
         : `<button type="button" class="hol-hero-add" onclick="fpHolCoverPick('${id}')">📷 Add a photo to share with the family</button>`;
@@ -9837,13 +9867,18 @@ function fpHolDetailHtml(h) {
         <section class="places-scoped-card">
             ${hero}
             <h3 class="hol-h">${escapeToolText(h.title || 'Trip')}</h3>
-            <div class="hol-when">${escapeToolText(when || 'No dates yet')}${cd ? ` <span class="hol-chip">${escapeToolText(cd)}</span>` : ''}</div>
+            <div class="hol-hero-meta">
+                <div class="hol-when">${when ? escapeToolText(when) : '<span class="hol-tbc">Dates TBC</span>'}${when && cd ? ` <span class="hol-chip">${escapeToolText(cd)}</span>` : ''}</div>
+                <button type="button" class="hol-pill" onclick="fpHolMapOpen('${id}')">🗺️ View map</button>
+            </div>
+            ${fpHolWhoHtml(h)}
         </section>
         ${fpHolDatesHtml(h)}
+        ${fpHolFlightsHtml(h)}
         ${FP_HOL_SECTIONS.map(s => fpHolSectionHtml(h, s)).join('')}
         <section class="places-scoped-card">
             <div class="places-scoped-title hol-notes-head"><span>📝 Notes</span><button type="button" class="todo-edit-btn" onclick="fpHolNotes('${id}')" aria-label="Edit notes" title="Edit">✏️</button></div>
-            ${h.notes ? `<div class="hol-notes">${escapeToolText(h.notes)}</div>` : `<button type="button" class="hol-hero-add" style="margin:0;" onclick="fpHolNotes('${id}')">+ Add notes: dates, flights, who is coming…</button>`}
+            ${h.notes ? `<div class="hol-notes">${escapeToolText(h.notes)}</div>` : `<button type="button" class="hol-hero-add" style="margin:0;" onclick="fpHolNotes('${id}')">+ Add notes: ideas, reminders, anything else…</button>`}
         </section>`;
 }
 function fpRenderHolidays(fresh) {
@@ -9861,18 +9896,20 @@ function fpHolBack() { fpHolOpen = null; fpRenderHolidays(true); window.scrollTo
 async function fpHolAdd() {
     const i = document.getElementById('hol-new-title'), t = ((i && i.value) || '').trim();
     if (!t || !fpHolCanEdit()) return;
-    const r = await fpDialog.form('New trip', [
-        { key: 'title', label: 'Destination', value: t, maxLength: 80 },
-        { key: 'start', label: 'Possible dates: from (optional)', type: 'date', value: '' },
-        { key: 'end', label: 'To (optional)', type: 'date', value: '' }
-    ], { okLabel: 'Add trip' });
+    const r = await fpHolModal('New trip', box => {
+        const tf = fpHolField(box, 'Destination', 'text', t, 80);
+        const sf = fpHolField(box, 'Possible dates: from (optional)', 'date', '');
+        const ef = fpHolField(box, 'To (optional)', 'date', '');
+        const who = fpHolWhoPicker(box, []);
+        return () => ({ title: tf.value, start: sf.value, end: ef.value, attendees: who() });
+    }, 'Add trip');
     if (!r || r.__delete) return;
     const title = String(r.title || '').trim();
     if (!title) { showToast('Please enter a destination'); return; }
     let s = fpHolValidDate(r.start), e = fpHolValidDate(r.end);
     if (!s && e) { s = e; e = ''; }
     if (s && e && e < s) { const x = s; s = e; e = x; }
-    const h = { id: fpHolNewId(), kind: 'holiday', title: title.slice(0, 80), who: 'family', start: '', end: '', dateOptions: s ? [{ id: fpHolNewId(), start: s, end: e }] : [], notes: '', hotels: [], sights: [], food: [], activities: [], createdAt: new Date().toISOString() };
+    const h = { id: fpHolNewId(), kind: 'holiday', title: title.slice(0, 80), who: 'family', start: '', end: '', dateOptions: s ? [{ id: fpHolNewId(), start: s, end: e }] : [], notes: '', attendees: Array.isArray(r.attendees) ? r.attendees : [], flights: [], flightId: '', hotels: [], sights: [], food: [], activities: [], createdAt: new Date().toISOString() };
     destinationsData.places.push(h);
     if (i) i.value = '';
     saveData(); fpHolOpen = h.id; fpRenderHolidays(true); window.scrollTo({ top: 0 });
@@ -9902,8 +9939,10 @@ function fpHolPickDates(hid, oid) {
     const h = fpHolFind(hid), o = h && fpHolOptions(h).find(x => String(x.id) === String(oid));
     if (!o || !fpHolCanEdit()) return;
     h.start = o.start; h.end = o.end || '';
+    const fl = (h.flights || []).find(f => String(f.id) === String(h.flightId));
+    if (fl && (fl.outDate !== h.start || (fl.backDate || '') !== (h.end || ''))) h.flightId = '';
     saveData(); fpRenderHolidays();
-    showToast('Dates chosen');
+    showToast('Trip dates set');
 }
 async function fpHolEdit(id) {
     const h = fpHolFind(id); if (!h || !fpHolCanEdit()) return;
@@ -9969,6 +10008,7 @@ async function fpHolEditItem(hid, key, eid) {
     if (r.__delete) { fpUndoRemove(() => h[key], idx, fpRenderHolidays, 'Removed'); return; }
     const name = String(r.name || '').trim();
     if (!name) { showToast('Please enter a name'); return; }
+    if (name !== it.name) { delete it.lat; delete it.lng; delete it.geoMiss; }
     it.name = name.slice(0, 100); it.note = String(r.note || '').trim().slice(0, 200);
     it.url = fpBucketCleanUrl(r.url); if (sec.day) it.date = fpHolValidDate(r.date); if (sec.price) it.price = String(r.price || '').trim().slice(0, 40);
     saveData(); fpRenderHolidays();
@@ -10018,7 +10058,242 @@ function fpHolCoverView(id) {
     );
     box.append(img, row); document.body.appendChild(box);
 }
-Object.assign(window, { fpHolEditDates, fpHolPickDates, fpRenderHolidays, fpHolOpenTrip, fpHolBack, fpHolAdd, fpHolEdit, fpHolNotes, fpHolAddItem, fpHolTick, fpHolEditItem, fpHolCoverPick, fpHolPhotoChosen, fpHolCoverView, setAddressPlacesView });
+
+// ---- Who may attend, flights and the trip map ----
+const FP_HOL_PIN = {
+    hotels: { c: '#3b6fd4', l: 'Hotel', f: 'Hotels', i: '🏨' },
+    sights: { c: '#8e5bd0', l: 'Sight', f: 'Sights', i: '🏛️' },
+    food: { c: '#e0782b', l: 'Food', f: 'Food', i: '🍽️' },
+    activities: { c: '#1f9d8f', l: 'Activity', f: 'Activities', i: '🎟️' }
+};
+function fpHolModal(title, build, okLabel) {
+    return new Promise(resolve => {
+        const backdrop = document.createElement('div'); backdrop.className = 'fp-dialog-backdrop';
+        const box = document.createElement('div'); box.className = 'fp-dialog'; box.setAttribute('role', 'dialog'); box.setAttribute('aria-modal', 'true');
+        backdrop.appendChild(box);
+        const close = v => { backdrop.remove(); document.removeEventListener('keydown', onKey, true); resolve(v); };
+        const onKey = e => { if (e.key === 'Escape') { e.stopPropagation(); close(null); } };
+        document.addEventListener('keydown', onKey, true);
+        const h4 = document.createElement('h4'); h4.textContent = title; box.appendChild(h4);
+        const get = build(box);
+        const row = document.createElement('div'); row.className = 'fp-dialog-actions';
+        const cancel = document.createElement('button'); cancel.type = 'button'; cancel.className = 'tool-btn secondary'; cancel.textContent = 'Cancel';
+        const ok = document.createElement('button'); ok.type = 'button'; ok.className = 'tool-btn primary'; ok.textContent = okLabel || 'Save';
+        cancel.onclick = () => close(null); ok.onclick = () => close(get());
+        row.append(cancel, ok); box.appendChild(row);
+        document.body.appendChild(backdrop);
+        const f = box.querySelector('input'); if (f) f.focus();
+    });
+}
+function fpHolField(box, label, type, value, max) {
+    const wrap = document.createElement('label'); wrap.className = 'fp-field';
+    const sp = document.createElement('span'); sp.textContent = label;
+    const inp = document.createElement('input'); inp.type = type || 'text'; inp.value = value || ''; if (max) inp.maxLength = max;
+    wrap.append(sp, inp); box.appendChild(wrap); return inp;
+}
+function fpHolWhoPicker(box, current) {
+    const cur = Array.isArray(current) ? current : [];
+    const key = n => String(n || '').trim().toLowerCase();
+    const members = (typeof fpHouseholdMembers !== 'undefined' && fpHouseholdMembers.length)
+        ? fpHouseholdMembers.map(m => ({ name: fpMemberDisplayName(m), uid: m.uid })) : [{ name: 'Just me', uid: '' }];
+    const opts = [], seen = new Set();
+    const add = (name, uid) => { const k = key(name); if (!k || seen.has(k)) return; seen.add(k); opts.push({ name: String(name).trim().slice(0, 40), uid: uid || '' }); };
+    members.forEach(m => add(m.name, m.uid)); ['Kids', 'Grandparents'].forEach(n => add(n)); cur.forEach(a => add(a.name, a.uid));
+    const on = new Set(cur.map(a => key(a.name)));
+    const wrap = document.createElement('div'); wrap.className = 'fp-field';
+    const sp = document.createElement('span'); sp.textContent = 'Who may be attending? (optional)';
+    const chips = document.createElement('div'); chips.className = 'hol-who-pick';
+    const addRow = document.createElement('div'); addRow.className = 'compact-scoped-add-group'; addRow.style.marginTop = '8px';
+    const inp = document.createElement('input'); inp.type = 'text'; inp.className = 'places-scoped-input'; inp.placeholder = 'Add a name, e.g. Sarah'; inp.maxLength = 40;
+    const btn = document.createElement('button'); btn.type = 'button'; btn.className = 'places-scoped-add-btn'; btn.textContent = '+ Add';
+    const draw = () => {
+        chips.textContent = '';
+        opts.forEach(o => {
+            const c = document.createElement('button'); c.type = 'button'; c.className = 'hol-who-chip' + (on.has(key(o.name)) ? ' on' : '');
+            c.setAttribute('aria-pressed', on.has(key(o.name)) ? 'true' : 'false'); c.textContent = o.name;
+            c.onclick = () => { on.has(key(o.name)) ? on.delete(key(o.name)) : on.add(key(o.name)); draw(); };
+            chips.appendChild(c);
+        });
+    };
+    const addName = () => { const v = inp.value.trim(); if (!v) return; add(v); on.add(key(v)); inp.value = ''; draw(); };
+    btn.onclick = addName; inp.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); addName(); } });
+    addRow.append(inp, btn); wrap.append(sp, chips, addRow); box.appendChild(wrap); draw();
+    return () => opts.filter(o => on.has(key(o.name))).map(o => {
+        const prev = cur.find(a => key(a.name) === key(o.name));
+        return { name: o.name, uid: o.uid, confirmed: !!(prev && prev.confirmed) };
+    });
+}
+function fpHolWhoHtml(h) {
+    const id = fpSafeId(h.id), list = Array.isArray(h.attendees) ? h.attendees : [];
+    if (!list.length) return `<button type="button" class="hol-who-add" onclick="fpHolWhoEdit('${id}')">👥 + Who may be attending?</button>`;
+    return `<div class="hol-who"><div class="hol-who-head"><span>👥 Who may be going <span class="hol-n">${list.length}</span></span><button type="button" class="todo-edit-btn" onclick="fpHolWhoEdit('${id}')" aria-label="Edit who may be attending" title="Edit">✏️</button></div>
+        <div class="hol-who-list">${list.map((a, i) => `<button type="button" class="hol-who-chip${a.confirmed ? ' on' : ''}" aria-pressed="${a.confirmed ? 'true' : 'false'}" onclick="fpHolWhoTick('${id}',${i})">${a.confirmed ? '✓ ' : ''}${escapeToolText(a.name || '')}</button>`).join('')}</div>
+        <div class="hol-row-note">Tap a name to confirm them.</div></div>`;
+}
+async function fpHolWhoEdit(id) {
+    const h = fpHolFind(id); if (!h || !fpHolCanEdit()) return;
+    const r = await fpHolModal('Who may be attending?', box => { const who = fpHolWhoPicker(box, h.attendees); return () => who(); }, 'Save');
+    if (!r) return;
+    h.attendees = r; saveData(); fpRenderHolidays();
+}
+function fpHolWhoTick(id, i) {
+    const h = fpHolFind(id), a = h && (h.attendees || [])[i];
+    if (!a || !fpHolCanEdit()) return;
+    a.confirmed = !a.confirmed; saveData(); fpRenderHolidays();
+}
+// ---- Flights ----
+function fpHolPrice(v) { v = String(v || '').trim(); return /^\d+(\.\d+)?$/.test(v) ? '£' + v : v; }
+function fpHolLeg(label, date, time, route) {
+    const d = date ? fpHolDay(date) : ''; if (!d && !route) return '';
+    return `<span class="hol-row-note">${label}: ${escapeToolText([[d, time].filter(Boolean).join(', '), route].filter(Boolean).join(' · '))}</span>`;
+}
+function fpHolFlightsHtml(h) {
+    const id = fpSafeId(h.id), fl = Array.isArray(h.flights) ? h.flights : [];
+    const rows = fl.map(f => {
+        const fid = fpSafeId(f.id), sel = String(h.flightId) === String(f.id);
+        return `<div class="hol-row${sel ? ' done' : ''}">
+            <button type="button" class="hol-radio${sel ? ' on' : ''}" role="radio" aria-checked="${sel}" onclick="fpHolPickFlight('${id}','${fid}')" aria-label="Preferred flight: ${escapeToolText(f.carrier || '')}"></button>
+            <div class="hol-row-main"><span class="hol-row-name">${escapeToolText(f.carrier || 'Flight')}</span>${f.price ? `<span class="hol-price">${escapeToolText(f.price)}</span>` : ''}${fpHolLeg('Out', f.outDate, f.outTime, f.outRoute)}${fpHolLeg('Back', f.backDate, f.backTime, f.backRoute)}${f.note ? `<span class="hol-row-note">${escapeToolText(f.note)}</span>` : ''}</div>
+            <button type="button" class="todo-edit-btn" onclick="fpHolEditFlight('${id}','${fid}')" aria-label="Edit flight" title="Edit">✏️</button>
+        </div>`;
+    }).join('');
+    return `<section class="places-scoped-card hol-sec">
+        <div class="places-scoped-title">✈️ Flights${fl.length ? ` <span class="hol-n">${fl.length}</span>` : ''}</div>
+        ${rows || '<p class="tool-note" style="margin:0 0 8px;">Compare specific flights within your dates. Select one to set the trip dates.</p>'}
+        <button type="button" class="hol-hero-add" style="margin:8px 0 0;min-height:48px;" onclick="fpHolEditFlight('${id}','')">+ Add a flight</button>
+    </section>`;
+}
+async function fpHolEditFlight(hid, fid) {
+    const h = fpHolFind(hid); if (!h || !fpHolCanEdit()) return;
+    if (!Array.isArray(h.flights)) h.flights = [];
+    const idx = fid ? h.flights.findIndex(x => String(x.id) === String(fid)) : -1;
+    if (fid && idx < 0) return;
+    const c = idx >= 0 ? h.flights[idx] : {};
+    const r = await fpDialog.form(c.id ? 'Edit flight' : 'Add a flight', [
+        { key: 'carrier', label: 'Carrier', value: c.carrier || '', maxLength: 60 },
+        { key: 'outDate', label: 'Outbound: date', type: 'date', value: c.outDate || '' },
+        { key: 'outTime', label: 'Outbound: departs (optional)', type: 'time', value: c.outTime || '' },
+        { key: 'outRoute', label: 'Outbound: route (optional)', value: c.outRoute || '', maxLength: 40 },
+        { key: 'backDate', label: 'Return: date', type: 'date', value: c.backDate || '' },
+        { key: 'backTime', label: 'Return: arrives (optional)', type: 'time', value: c.backTime || '' },
+        { key: 'backRoute', label: 'Return: route (optional)', value: c.backRoute || '', maxLength: 40 },
+        { key: 'price', label: 'Price', value: c.price || '', maxLength: 20 },
+        { key: 'note', label: 'Notes (optional)', value: c.note || '', maxLength: 200 }
+    ], { okLabel: 'Save', deleteLabel: c.id ? 'Delete' : '' });
+    if (!r) return;
+    if (r.__delete) { if (String(h.flightId) === String(c.id)) h.flightId = ''; fpUndoRemove(() => h.flights, idx, fpRenderHolidays, 'Flight removed'); return; }
+    const carrier = String(r.carrier || '').trim(), od = fpHolValidDate(r.outDate);
+    if (!carrier) { showToast('Please enter a carrier'); return; }
+    if (!od) { showToast('Please choose the outbound date'); return; }
+    const f = Object.assign(c.id ? c : { id: fpHolNewId() }, {
+        carrier: carrier.slice(0, 60), outDate: od, outTime: r.outTime || '', outRoute: String(r.outRoute || '').trim().slice(0, 40),
+        backDate: fpHolValidDate(r.backDate), backTime: r.backTime || '', backRoute: String(r.backRoute || '').trim().slice(0, 40),
+        price: fpHolPrice(r.price).slice(0, 20), note: String(r.note || '').trim().slice(0, 200)
+    });
+    if (!c.id) h.flights.push(f);
+    if (String(h.flightId) === String(f.id)) { h.start = f.outDate; h.end = f.backDate || ''; }
+    saveData(); fpRenderHolidays();
+}
+function fpHolPickFlight(hid, fid) {
+    const h = fpHolFind(hid), f = h && (h.flights || []).find(x => String(x.id) === String(fid));
+    if (!f || !fpHolCanEdit()) return;
+    if (String(h.flightId) === String(f.id)) { h.flightId = ''; saveData(); fpRenderHolidays(); return; }
+    h.flightId = f.id; h.start = f.outDate; h.end = f.backDate || '';
+    saveData(); fpRenderHolidays(); showToast('Trip dates set from this flight');
+}
+// ---- Trip map ----
+let fpHolMapObj = null, fpHolMapTok = 0;
+function fpHolMapClose() {
+    fpHolMapTok++;
+    if (fpHolMapObj) { try { fpHolMapObj.remove(); } catch (_) {} fpHolMapObj = null; }
+    const ov = document.getElementById('hol-map-view'); if (ov) ov.remove();
+    document.removeEventListener('keydown', fpHolMapKey, true);
+}
+function fpHolMapKey(e) { if (e.key === 'Escape') fpHolMapClose(); }
+async function fpHolGeocode(h, it) {
+    const q = [it.name, h.title].filter(Boolean).join(', ');
+    try {
+        const res = await fetch('https://nominatim.openstreetmap.org/search?format=json&limit=1&q=' + encodeURIComponent(q), { headers: { 'Accept-Language': 'en' } });
+        if (!res.ok) return false;
+        const j = await res.json(), lat = parseFloat(j && j[0] && j[0].lat), lng = parseFloat(j && j[0] && j[0].lon);
+        if (Number.isFinite(lat) && Number.isFinite(lng)) { it.lat = lat; it.lng = lng; delete it.geoMiss; return true; }
+        it.geoMiss = fpIsoToday(); return false;
+    } catch (_) { return false; }
+}
+async function fpHolMapOpen(hid, focusKey, focusId) {
+    const h = fpHolFind(hid); if (!h) return;
+    if (!window.L) { showToast('The map could not load. Please check your connection.'); return; }
+    fpHolMapClose();
+    const tok = fpHolMapTok;
+    const ov = document.createElement('div'); ov.id = 'hol-map-view'; ov.className = 'hol-map-view'; ov.setAttribute('role', 'dialog'); ov.setAttribute('aria-modal', 'true');
+    ov.innerHTML = `<div class="hol-map-head"><button type="button" class="tool-btn secondary" id="hol-map-x">← Back</button><div class="hol-map-title">${escapeToolText(h.title || 'Trip')} map</div></div>
+        <div class="hol-map-filters" id="hol-map-filters"></div><div class="hol-map-wrap"><div id="hol-map-canvas"></div><div class="hol-map-status" id="hol-map-status"></div><div class="hol-map-card" id="hol-map-card" hidden></div></div>`;
+    document.body.appendChild(ov);
+    document.addEventListener('keydown', fpHolMapKey, true);
+    document.getElementById('hol-map-x').onclick = fpHolMapClose;
+    const map = fpHolMapObj = L.map('hol-map-canvas').setView([40, 0], 2);
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, subdomains: 'abc', attribution: '&copy; OpenStreetMap contributors' }).addTo(map);
+    requestAnimationFrame(() => map.invalidateSize(true));
+    const items = [];
+    Object.keys(FP_HOL_PIN).forEach(k => (h[k] || []).forEach(it => items.push({ k, it })));
+    const on = new Set(Object.keys(FP_HOL_PIN)), markers = new Map();
+    const status = document.getElementById('hol-map-status'), card = document.getElementById('hol-map-card');
+    const placed = p => Number.isFinite(p.it.lat) && Number.isFinite(p.it.lng);
+    const drawFilters = () => {
+        const box = document.getElementById('hol-map-filters'); if (!box) return;
+        box.textContent = '';
+        const mk = (label, active, color, fn) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'hol-who-chip' + (active ? ' on' : ''); b.setAttribute('aria-pressed', active ? 'true' : 'false'); if (color) b.style.setProperty('--pc', color); b.textContent = label; b.onclick = fn; box.appendChild(b); };
+        mk('All', on.size === 4, '', () => { Object.keys(FP_HOL_PIN).forEach(k => on.add(k)); refresh(); });
+        Object.keys(FP_HOL_PIN).forEach(k => mk(FP_HOL_PIN[k].f, on.has(k), FP_HOL_PIN[k].c, () => { on.has(k) ? on.delete(k) : on.add(k); refresh(); }));
+    };
+    const refresh = () => {
+        drawFilters();
+        markers.forEach((m, p) => { const vis = on.has(p.k); if (vis && !map.hasLayer(m)) m.addTo(map); if (!vis && map.hasLayer(m)) map.removeLayer(m); });
+        if (card && !card.hidden && card.dataset.k && !on.has(card.dataset.k)) card.hidden = true;
+    };
+    const select = p => {
+        const pin = FP_HOL_PIN[p.k], ok = placed(p);
+        card.dataset.k = p.k; card.hidden = false; card.textContent = '';
+        const t = document.createElement('div'); t.className = 'hol-row-name'; t.textContent = p.it.name || 'Place';
+        const c = document.createElement('div'); c.className = 'hol-row-note'; c.textContent = pin.i + ' ' + pin.l + (ok ? '' : ' · not found on the map');
+        const row = document.createElement('div'); row.className = 'hol-map-card-actions';
+        const dir = document.createElement('a'); dir.className = 'tool-btn primary'; dir.target = '_blank'; dir.rel = 'noopener noreferrer'; dir.textContent = 'Directions';
+        dir.href = ok ? `https://www.google.com/maps/dir/?api=1&destination=${p.it.lat},${p.it.lng}` : 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent([p.it.name, h.title].filter(Boolean).join(' '));
+        const lst = document.createElement('button'); lst.type = 'button'; lst.className = 'tool-btn secondary'; lst.textContent = 'View in list';
+        lst.onclick = () => { fpHolMapClose(); const r = document.getElementById('hol-it-' + fpSafeId(p.it.id)); if (r) { r.scrollIntoView({ block: 'center', behavior: 'smooth' }); r.classList.add('hol-flash'); setTimeout(() => r.classList.remove('hol-flash'), 2000); } };
+        row.append(dir, lst); card.append(t, c, row);
+        if (ok) map.setView([p.it.lat, p.it.lng], Math.max(map.getZoom(), 15));
+    };
+    const addMarker = p => {
+        if (!placed(p) || markers.has(p)) return;
+        const pin = FP_HOL_PIN[p.k];
+        const m = L.marker([p.it.lat, p.it.lng], { icon: L.divIcon({ className: 'hol-pin', html: `<span style="background:${pin.c}">${pin.i}</span>`, iconSize: [34, 34], iconAnchor: [17, 17] }), keyboard: true, title: p.it.name || '' });
+        m.on('click', () => select(p)); markers.set(p, m); if (on.has(p.k)) m.addTo(map);
+    };
+    const fit = () => { const pts = [...markers.keys()].map(p => [p.it.lat, p.it.lng]); if (pts.length) map.fitBounds(pts, { padding: [40, 40], maxZoom: 15 }); };
+    refresh();
+    if (!items.length) { status.textContent = 'Nothing saved yet. Add hotels, sights, food or activities first.'; return; }
+    items.forEach(addMarker); fit();
+    const focus = focusId ? items.find(p => p.k === focusKey && String(p.it.id) === String(focusId)) : null;
+    const todo = items.filter(p => !placed(p) && p.it.geoMiss !== fpIsoToday());
+    if (focus && todo.includes(focus)) todo.splice(todo.indexOf(focus), 1), todo.unshift(focus);
+    if (focus && placed(focus)) select(focus);
+    let changed = false, left = todo.length;
+    for (const p of todo) {
+        if (tok !== fpHolMapTok) { if (changed) saveData(); return; }
+        status.textContent = `Locating ${left} place${left === 1 ? '' : 's'}…`;
+        if (changed || p !== todo[0]) await new Promise(r => setTimeout(r, 1100));
+        if (tok !== fpHolMapTok) { if (changed) saveData(); return; }
+        const ok = await fpHolGeocode(h, p.it); changed = true; left--;
+        if (ok) { addMarker(p); if (p === focus) select(p); else if (!focus) fit(); }
+        else if (p === focus) select(p);
+    }
+    if (changed) saveData();
+    if (tok !== fpHolMapTok) return;
+    const missing = items.filter(p => !placed(p)).length;
+    status.textContent = missing ? `${missing} place${missing === 1 ? '' : 's'} could not be found. Try a fuller name or address.` : '';
+}
+Object.assign(window, { fpHolWhoEdit, fpHolWhoTick, fpHolPickFlight, fpHolEditFlight, fpHolMapOpen, fpHolEditDates, fpHolPickDates, fpRenderHolidays, fpHolOpenTrip, fpHolBack, fpHolAdd, fpHolEdit, fpHolNotes, fpHolAddItem, fpHolTick, fpHolEditItem, fpHolCoverPick, fpHolPhotoChosen, fpHolCoverView, setAddressPlacesView });
 Object.assign(window, { fpHJMenu, fpHJQuotes_open, fpHJTradesman, fpHJQuoteEdit, fpHJAdd, fpHJToggle, fpHJEdit, fpHJDelete, fpHJPick, fpHJFilesChosen, fpHJView, renderHouseJobs });
 
 function renderAllViews() {
