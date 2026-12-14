@@ -2551,7 +2551,7 @@ html[data-theme="dark"] .hj-item{background:var(--surface-2)!important;border-co
           </form>
           <div class="auth-message" id="auth-message" role="status" aria-live="polite"></div>
           <button class="auth-secondary" type="button" onclick="window.fpShowChildGate()">Child joining a family?</button>
-          <p class="auth-small" id="auth-version-label">Version 2.63 · build 2026-12-13.6</p>
+          <p class="auth-small" id="auth-version-label">Version …</p>
           <p class="auth-small">Each adult or family member has their own account. Signing in with Google skips the email check. If you use an email and password instead, verify your email first. Then create a household or join one with an invitation code.</p>
         </div>
 
@@ -3281,7 +3281,7 @@ html[data-theme="dark"] .hj-item{background:var(--surface-2)!important;border-co
     <!-- Account page -->
     <div id="view-account" class="view">
         <section class="card acct-head">
-            <div class="acct-head-text"><div class="card-title">⚙️ Account</div><p class="tool-note" id="app-version-label">Version 2.63 · build 2026-12-13.6</p></div>
+            <div class="acct-head-text"><div class="card-title">⚙️ Account</div><p class="tool-note" id="app-version-label">Version …</p></div>
             <button type="button" class="tool-btn secondary acct-signout" onclick="fpSignOut()">Sign out</button>
         </section>
 <div class="calendar-main-tabs" role="tablist" aria-label="Account sections" id="account-tabs">
@@ -5387,7 +5387,9 @@ async function fpApproveJoinRequest(uid,approve){
 }
 window.fpApproveJoinRequest=fpApproveJoinRequest;
 
-const FP_VERSION='2.63',FP_BUILD='2026-12-13.6';
+// VERSION: the ONLY place to change. Bump FP_VERSION for a feature change, and FP_BUILD (date.N) on every delivered file.
+// Both labels (Account card and sign-in screen) are filled from these two values.
+const FP_VERSION='2.64',FP_BUILD='2026-12-14.1';
 // ================= Problem log =================
 // Keeps the last 50 problems on this phone. Adults also send a short note (error text and screen name only,
 // never lists, names of entries or email addresses) so the household owner can see what is going wrong.
@@ -9744,7 +9746,7 @@ const FP_HOL_SECTIONS = [
     { key: 'hotels', one: 'hotel', icon: '🏨', title: 'Hotels to consider', ph: 'Add a hotel…', tick: 'Booked', price: true },
     { key: 'sights', one: 'sight', icon: '🏛️', title: 'Sights to see', ph: 'Add a sight…', tick: 'Done', day: true },
     { key: 'food', one: 'restaurant', icon: '🍽️', title: 'Restaurants & food', ph: 'Add a restaurant or dish…', tick: 'Tried', day: true },
-    { key: 'activities', one: 'activity', icon: '🎟️', title: 'Activities', ph: 'Add an activity…', tick: 'Booked', day: true },
+    { key: 'activities', one: 'activity', icon: '🎟️', title: 'Day trips & activities', ph: 'Add a day trip or activity…', tick: 'Booked', day: true },
     { key: 'landmarks', one: 'landmark', icon: '🚉', title: 'Landmarks & transport', ph: 'Add a station, airport or landmark…', tick: 'Done' }
 ];
 let fpHolOpen = null, fpHolPhotoFor = null;
@@ -9824,7 +9826,7 @@ function fpHolSectionHtml(h, sec) {
         const nm = escapeToolText(it.name || '');
         return `<div class="hol-row${it.done ? ' done' : ''}" id="hol-it-${eid}">
             <input type="checkbox" class="compact-scoped-checkbox" ${it.done ? 'checked' : ''} onchange="fpHolTick('${hid}','${sec.key}','${eid}')" aria-label="${escapeToolText(sec.tick)}: ${nm}">
-            <div class="hol-row-main"><span class="hol-row-name">${nm}</span>${it.price ? `<span class="hol-price">${escapeToolText(it.price)}</span>` : ''}${it.date ? `<span class="hol-price">📅 ${escapeToolText(fpHolDay(it.date))}</span>` : ''}${it.note ? `<span class="hol-row-note">${escapeToolText(it.note)}</span>` : ''}</div>
+            <div class="hol-row-main"><span class="hol-row-name">${nm}</span>${it.price ? `<span class="hol-price">${escapeToolText(it.price)}</span>` : ''}${it.date ? `<span class="hol-price">📅 ${escapeToolText(fpHolDay(it.date))}</span>` : ''}${fpHolTripHtml(it)}${it.note ? `<span class="hol-row-note">${escapeToolText(it.note)}</span>` : ''}</div>
             <button type="button" class="hol-ico hol-pin-btn" onclick="fpHolMapOpen('${hid}','${sec.key}','${eid}')" aria-label="Show ${nm} on the trip map" title="Show on map">📍</button>
             ${url ? `<a class="hol-ico" href="${escapeToolText(url)}" target="_blank" rel="noopener noreferrer" aria-label="Open link for ${nm}">🔗</a>` : ''}
             <button type="button" class="todo-edit-btn" onclick="fpHolEditItem('${hid}','${sec.key}','${eid}')" aria-label="Edit ${nm}" title="Edit">✏️</button>
@@ -10003,6 +10005,12 @@ async function fpHolEditItem(hid, key, eid) {
     const fields = [{ key: 'name', label: 'Name', value: it.name || '', maxLength: 100 }];
     if (sec.price) fields.push({ key: 'price', label: 'Price (optional)', value: it.price || '', maxLength: 40 });
     if (sec.day) fields.push({ key: 'date', label: 'Day (optional)', type: 'date', value: it.date || '' });
+    if (key === 'activities') {
+        const from = [{ value: '', label: 'Not set' }];
+        ['hotels', 'landmarks'].forEach(k => (h[k] || []).forEach(x => from.push({ value: k + ':' + x.id, label: (FP_HOL_PIN[k].i + ' ' + (x.name || '')).slice(0, 60) })));
+        fields.push({ key: 'dest', label: 'Destination: town or postcode (optional)', value: it.dest || '', maxLength: 100 });
+        fields.push({ key: 'from', label: 'Travel from (for distance and drive time)', type: 'select', options: from, value: it.fromId || '' });
+    }
     fields.push({ key: 'addr', label: 'Address or postcode (optional, for the map)', value: it.addr || '', maxLength: 150 });
     fields.push({ key: 'note', label: 'Note (optional)', value: it.note || '', maxLength: 200 }, { key: 'url', label: 'Link (optional)', type: 'url', value: it.url || '', maxLength: 300 });
     const r = await fpDialog.form('Edit ' + sec.one, fields, { okLabel: 'Save', deleteLabel: 'Delete' });
@@ -10012,9 +10020,17 @@ async function fpHolEditItem(hid, key, eid) {
     if (!name) { showToast('Please enter a name'); return; }
     const addrNew = String(r.addr || '').trim().slice(0, 150);
     if (name !== it.name || addrNew !== String(it.addr || '')) { delete it.lat; delete it.lng; delete it.geoMiss; }
+    if (key === 'activities') {
+        const d = String(r.dest || '').trim().slice(0, 100), f = String(r.from || '');
+        if (d !== String(it.dest || '') || f !== String(it.fromId || '')) { delete it.trip; delete it.destLat; delete it.destLng; }
+        if (d !== String(it.dest || '')) { delete it.lat; delete it.lng; delete it.geoMiss; }
+        it.dest = d; it.fromId = f;
+    }
+    if (name !== it.name || addrNew !== String(it.addr || '')) (h.activities || []).forEach(a => { if (String(a.fromId || '').endsWith(':' + it.id)) delete a.trip; });
     it.addr = addrNew; it.name = name.slice(0, 100); it.note = String(r.note || '').trim().slice(0, 200);
     it.url = fpBucketCleanUrl(r.url); if (sec.day) it.date = fpHolValidDate(r.date); if (sec.price) it.price = String(r.price || '').trim().slice(0, 40);
     saveData(); fpRenderHolidays();
+    if (key === 'activities' && it.dest && it.fromId && !it.trip) fpHolTripCalc(h, it);
 }
 function fpHolCoverPick(id) {
     if (!fpHolCanEdit()) return;
@@ -10206,6 +10222,35 @@ function fpHolPickFlight(hid, fid) {
     saveData(); fpRenderHolidays(); showToast('Trip dates set from this flight');
 }
 // ---- Trip map ----
+
+// ---- Day trip distance and drive time from a chosen base ----
+function fpHolMins(m) { m = Math.round(m); return m >= 60 ? `${Math.floor(m / 60)} h${m % 60 ? ' ' + (m % 60) + ' min' : ''}` : `${m} min`; }
+function fpHolTripHtml(it) {
+    if (!it.dest) return '';
+    const t = it.trip;
+    let line = `To ${it.dest}`;
+    if (t) line += t.est ? ` · about ${t.km} km in a straight line from ${t.from}` : ` · ${t.km} km, about ${fpHolMins(t.min)} by car from ${t.from}`;
+    return `<span class="hol-row-note">🚗 ${escapeToolText(line)}</span>`;
+}
+async function fpHolTripCalc(h, it) {
+    const [k, oid] = String(it.fromId || '').split(':');
+    const o = (h[k] || []).find(x => String(x.id) === oid);
+    if (!o || !it.dest) return;
+    showToast('Working out the journey…');
+    const has = x => Number.isFinite(x.lat) && Number.isFinite(x.lng);
+    if (!has(o)) await fpHolGeocode(h, o);
+    if (!Number.isFinite(it.destLat)) { const d = { addr: it.dest, name: '' }; if (await fpHolGeocode(h, d, true)) { it.destLat = d.lat; it.destLng = d.lng; } }
+    if (!has(o) || !Number.isFinite(it.destLat)) { saveData(); showToast('Could not place the start or destination. Try a fuller destination.'); return; }
+    let km = null, min = null, est = false;
+    try {
+        const res = await fetch(`https://router.project-osrm.org/route/v1/driving/${o.lng},${o.lat};${it.destLng},${it.destLat}?overview=false`);
+        const j = res.ok ? await res.json() : null, r0 = j && j.routes && j.routes[0];
+        if (r0) { km = Math.round(r0.distance / 100) / 10; min = r0.duration / 60; }
+    } catch (_) {}
+    if (km === null) { km = Math.round(fpHolKm(o, { lat: it.destLat, lng: it.destLng }) * 10) / 10; est = true; }
+    it.trip = { km, min, est, from: o.name || 'start' };
+    saveData(); fpRenderHolidays();
+}
 let fpHolMapObj = null, fpHolMapTok = 0;
 function fpHolMapClose() {
     fpHolMapTok++;
@@ -10237,11 +10282,12 @@ async function fpHolDest(h) {
     if (g) { h.geo = g; h.geoFor = t; }
     return g;
 }
-async function fpHolGeocode(h, it) {
+async function fpHolGeocode(h, it, wide) {
     fpHolNetFail = false;
-    const addr = String(it.addr || '').trim(), name = String(it.name || '').trim(), title = String(h.title || '').trim();
+    const addr = String(it.addr || it.dest || '').trim(), name = String(it.name || '').trim(), title = String(h.title || '').trim();
+    wide = wide || (!it.addr && !!it.dest);
     const dest = await fpHolDest(h);
-    const near = p => !dest || !p || fpHolKm(dest, p) <= 100;
+    const near = p => wide || !dest || !p || fpHolKm(dest, p) <= 100;
     const photon = q => fpHolGeoTry('https://photon.komoot.io/api/?limit=5&lang=en&q=' + encodeURIComponent(q) + (dest ? `&lat=${dest.lat}&lon=${dest.lng}` : ''),
         j => { const f = ((j && j.features) || []).map(x => ({ lat: x.geometry.coordinates[1], lng: x.geometry.coordinates[0] })).find(near); return f || null; });
     const nom = (q, bound) => fpHolGeoTry('https://nominatim.openstreetmap.org/search?format=json&limit=3&q=' + encodeURIComponent(q) +
@@ -10253,7 +10299,7 @@ async function fpHolGeocode(h, it) {
             j => j && j.result ? { lat: j.result.latitude, lng: j.result.longitude } : null);
     }
     const steps = [];
-    if (addr) steps.push(() => photon([addr, title].join(', ')), () => nom([addr, title].join(', ')));
+    if (addr) { const aq = wide ? addr : [addr, title].join(', '); steps.push(() => photon(aq), () => nom(aq)); }
     if (name) steps.push(() => photon(name), () => nom(name, true), () => photon([name, title].join(' ')), () => nom([name, title].join(', ')));
     for (let i = 0; !p && i < steps.length; i++) {
         if (i) await new Promise(r => setTimeout(r, 400));
