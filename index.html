@@ -2482,6 +2482,9 @@ html[data-theme="dark"] .hj-pill-call{border-left-color:var(--border)}
 .hol-hero{max-height:170px;margin-bottom:8px}
 #view-addressbook:has(#address-toggle-holidays.active) > .calendar-main-tabs{padding:3px;margin-bottom:6px}
 #view-addressbook:has(#address-toggle-holidays.active) > .calendar-main-tabs .cal-main-tab{min-height:38px;padding:5px}
+.hol-hero-head{display:flex;align-items:flex-start;justify-content:space-between;gap:10px}
+.hol-hero-text{flex:1;min-width:0}
+.hol-hero-head .hol-pill{flex:none;margin-top:2px;white-space:nowrap}
 .hol-pick{flex:none;min-height:44px;padding:0 14px;border:1px solid #cfe2d8;border-radius:9999px;background:#eaf3ee;color:var(--text);font:inherit;font-size:.82rem;font-weight:800;cursor:pointer;touch-action:manipulation}
 html[data-theme="dark"] .hol-pick{background:var(--surface-2,#223137);border-color:var(--border)}
 html[data-theme="dark"] .hol-thumb,html[data-theme="dark"] .hol-chip,html[data-theme="dark"] .hol-n,html[data-theme="dark"] .hol-hero{background:var(--surface-2,#223137)}
@@ -5400,7 +5403,7 @@ window.fpApproveJoinRequest=fpApproveJoinRequest;
 
 // VERSION: the ONLY place to change. Bump FP_VERSION for a feature change, and FP_BUILD (date.N) on every delivered file.
 // Both labels (Account card and sign-in screen) are filled from these two values.
-const FP_VERSION='2.65',FP_BUILD='2026-12-14.2';
+const FP_VERSION='2.66',FP_BUILD='2026-12-14.3';
 // ================= Problem log =================
 // Keeps the last 50 problems on this phone. Adults also send a short note (error text and screen name only,
 // never lists, names of entries or email addresses) so the household owner can see what is going wrong.
@@ -9881,9 +9884,11 @@ function fpHolDetailHtml(h) {
         </div>
         <section class="places-scoped-card">
             ${hero}
-            <h3 class="hol-h">${escapeToolText(h.title || 'Trip')}</h3>
-            <div class="hol-hero-meta">
-                <div class="hol-when"><span class="hol-when-label">${when ? 'Trip dates' : 'Trip dates not confirmed'}</span>${when ? escapeToolText(when) : '<span class="hol-tbc">Dates TBC</span>'}${when && cd ? ` <span class="hol-chip">${escapeToolText(cd)}</span>` : ''}</div>
+            <div class="hol-hero-head">
+                <div class="hol-hero-text">
+                    <h3 class="hol-h">${escapeToolText(h.title || 'Trip')}</h3>
+                    <div class="hol-when"><span class="hol-when-label">${when ? 'Trip dates' : 'Trip dates not confirmed'}</span>${when ? escapeToolText(when) : '<span class="hol-tbc">Dates TBC</span>'}${when && cd ? ` <span class="hol-chip">${escapeToolText(cd)}</span>` : ''}</div>
+                </div>
                 <button type="button" class="hol-pill" onclick="fpHolMapOpen('${id}')">🗺️ View map</button>
             </div>
             ${fpHolWhoHtml(h)}
