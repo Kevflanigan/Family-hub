@@ -2471,6 +2471,17 @@ html[data-theme="dark"] .hj-pill-call{border-left-color:var(--border)}
 .hol-map-card-actions{display:flex;gap:8px;margin-top:10px}
 .hol-map-card-actions .tool-btn{flex:1;min-height:44px;text-align:center;text-decoration:none;display:inline-flex;align-items:center;justify-content:center}
 .hol-pin span{display:flex;align-items:center;justify-content:center;width:34px;height:34px;border-radius:50%;border:2px solid #fff;box-shadow:0 2px 6px rgba(0,0,0,.35);font-size:16px}
+.hol-row-main[role=button]{cursor:pointer;min-height:44px;justify-content:center;padding:2px 0;-webkit-tap-highlight-color:transparent}
+.hol-row-main[role=button]:active{opacity:.7}
+.hol-row .hol-ico{min-width:44px;min-height:44px}
+.hol-hint{margin:-2px 0 4px;font-size:.74rem;color:var(--muted)}
+.hol-done-chip{align-self:flex-start;padding:1px 8px;border-radius:9999px;background:#eaf3ee;color:var(--accent,#2f7d5b);font-size:.72rem;font-weight:800}
+.hol-when-label{display:block;font-size:.7rem;font-weight:800;text-transform:uppercase;letter-spacing:.04em;color:var(--muted)}
+.hol-topbar{margin:0 0 6px}
+.hol-topbar .tool-btn{min-height:40px;padding-top:6px;padding-bottom:6px}
+.hol-hero{max-height:170px;margin-bottom:8px}
+#view-addressbook:has(#address-toggle-holidays.active) > .calendar-main-tabs{padding:3px;margin-bottom:6px}
+#view-addressbook:has(#address-toggle-holidays.active) > .calendar-main-tabs .cal-main-tab{min-height:38px;padding:5px}
 .hol-pick{flex:none;min-height:44px;padding:0 14px;border:1px solid #cfe2d8;border-radius:9999px;background:#eaf3ee;color:var(--text);font:inherit;font-size:.82rem;font-weight:800;cursor:pointer;touch-action:manipulation}
 html[data-theme="dark"] .hol-pick{background:var(--surface-2,#223137);border-color:var(--border)}
 html[data-theme="dark"] .hol-thumb,html[data-theme="dark"] .hol-chip,html[data-theme="dark"] .hol-n,html[data-theme="dark"] .hol-hero{background:var(--surface-2,#223137)}
@@ -5389,7 +5400,7 @@ window.fpApproveJoinRequest=fpApproveJoinRequest;
 
 // VERSION: the ONLY place to change. Bump FP_VERSION for a feature change, and FP_BUILD (date.N) on every delivered file.
 // Both labels (Account card and sign-in screen) are filled from these two values.
-const FP_VERSION='2.64',FP_BUILD='2026-12-14.1';
+const FP_VERSION='2.65',FP_BUILD='2026-12-14.2';
 // ================= Problem log =================
 // Keeps the last 50 problems on this phone. Adults also send a short note (error text and screen name only,
 // never lists, names of entries or email addresses) so the household owner can see what is going wrong.
@@ -9747,7 +9758,7 @@ const FP_HOL_SECTIONS = [
     { key: 'sights', one: 'sight', icon: '🏛️', title: 'Sights to see', ph: 'Add a sight…', tick: 'Done', day: true },
     { key: 'food', one: 'restaurant', icon: '🍽️', title: 'Restaurants & food', ph: 'Add a restaurant or dish…', tick: 'Tried', day: true },
     { key: 'activities', one: 'activity', icon: '🎟️', title: 'Day trips & activities', ph: 'Add a day trip or activity…', tick: 'Booked', day: true },
-    { key: 'landmarks', one: 'landmark', icon: '🚉', title: 'Landmarks & transport', ph: 'Add a station, airport or landmark…', tick: 'Done' }
+    { key: 'landmarks', one: 'landmark', icon: '🚉', title: 'Getting around & key spots', ph: 'Add a station, airport or key spot…', tick: 'Done' }
 ];
 let fpHolOpen = null, fpHolPhotoFor = null;
 function fpHolList() { return (destinationsData.places || []).filter(p => p && p.kind === 'holiday'); }
@@ -9826,14 +9837,14 @@ function fpHolSectionHtml(h, sec) {
         const nm = escapeToolText(it.name || '');
         return `<div class="hol-row${it.done ? ' done' : ''}" id="hol-it-${eid}">
             <input type="checkbox" class="compact-scoped-checkbox" ${it.done ? 'checked' : ''} onchange="fpHolTick('${hid}','${sec.key}','${eid}')" aria-label="${escapeToolText(sec.tick)}: ${nm}">
-            <div class="hol-row-main"><span class="hol-row-name">${nm}</span>${it.price ? `<span class="hol-price">${escapeToolText(it.price)}</span>` : ''}${it.date ? `<span class="hol-price">📅 ${escapeToolText(fpHolDay(it.date))}</span>` : ''}${fpHolTripHtml(it)}${it.note ? `<span class="hol-row-note">${escapeToolText(it.note)}</span>` : ''}</div>
+            <div class="hol-row-main" role="button" tabindex="0" onclick="fpHolEditItem('${hid}','${sec.key}','${eid}')" onkeydown="if(event.key==='Enter')fpHolEditItem('${hid}','${sec.key}','${eid}')" aria-label="Edit ${nm}"><span class="hol-row-name">${nm}</span>${it.done ? `<span class="hol-done-chip">✓ ${escapeToolText(sec.tick)}</span>` : ''}${it.price ? `<span class="hol-price">${escapeToolText(it.price)}</span>` : ''}${it.date ? `<span class="hol-price">📅 ${escapeToolText(fpHolDay(it.date))}</span>` : ''}${fpHolTripHtml(it)}${it.note ? `<span class="hol-row-note">${escapeToolText(it.note)}</span>` : ''}</div>
             <button type="button" class="hol-ico hol-pin-btn" onclick="fpHolMapOpen('${hid}','${sec.key}','${eid}')" aria-label="Show ${nm} on the trip map" title="Show on map">📍</button>
             ${url ? `<a class="hol-ico" href="${escapeToolText(url)}" target="_blank" rel="noopener noreferrer" aria-label="Open link for ${nm}">🔗</a>` : ''}
-            <button type="button" class="todo-edit-btn" onclick="fpHolEditItem('${hid}','${sec.key}','${eid}')" aria-label="Edit ${nm}" title="Edit">✏️</button>
         </div>`;
     }).join('');
     return `<section class="places-scoped-card hol-sec">
         <div class="places-scoped-title">${sec.icon} ${escapeToolText(sec.title)}${arr.length ? ` <span class="hol-n">${arr.length}</span>` : ''}</div>
+        ${arr.length ? `<p class="hol-hint">Tick when ${escapeToolText(sec.tick.toLowerCase())} · tap a row to edit</p>` : ''}
         ${rows}
         <div class="compact-scoped-add-group" style="margin-top:8px;">
             <input type="text" id="hol-add-${sec.key}" data-keep class="places-scoped-input" placeholder="${escapeToolText(sec.ph)}" maxlength="100" enterkeyhint="done" onkeydown="if(event.key==='Enter')fpHolAddItem('${hid}','${sec.key}')">
@@ -9853,6 +9864,7 @@ function fpHolDatesHtml(h) {
     }).join('');
     return `<section class="places-scoped-card">
         <div class="places-scoped-title">📅 Possible dates${opts.length ? ` <span class="hol-n">${opts.length}</span>` : ''}</div>
+        <p class="hol-hint">Options only, not confirmed. Tap "Use dates" to set the trip dates.</p>
         ${rows || '<p class="tool-note" style="margin:0 0 8px;">Not sure when yet? Add the broad windows you are considering, then tap "Use dates" on one.</p>'}
         <button type="button" class="hol-hero-add" style="margin:8px 0 0;min-height:48px;" onclick="fpHolEditDates('${id}','')">+ Add possible dates</button>
     </section>`;
@@ -9871,7 +9883,7 @@ function fpHolDetailHtml(h) {
             ${hero}
             <h3 class="hol-h">${escapeToolText(h.title || 'Trip')}</h3>
             <div class="hol-hero-meta">
-                <div class="hol-when">${when ? escapeToolText(when) : '<span class="hol-tbc">Dates TBC</span>'}${when && cd ? ` <span class="hol-chip">${escapeToolText(cd)}</span>` : ''}</div>
+                <div class="hol-when"><span class="hol-when-label">${when ? 'Trip dates' : 'Trip dates not confirmed'}</span>${when ? escapeToolText(when) : '<span class="hol-tbc">Dates TBC</span>'}${when && cd ? ` <span class="hol-chip">${escapeToolText(cd)}</span>` : ''}</div>
                 <button type="button" class="hol-pill" onclick="fpHolMapOpen('${id}')">🗺️ View map</button>
             </div>
             ${fpHolWhoHtml(h)}
@@ -10084,7 +10096,7 @@ const FP_HOL_PIN = {
     sights: { c: '#8e5bd0', l: 'Sight', f: 'Sights', i: '🏛️' },
     food: { c: '#e0782b', l: 'Food', f: 'Food', i: '🍽️' },
     activities: { c: '#1f9d8f', l: 'Activity', f: 'Activities', i: '🎟️' },
-    landmarks: { c: '#64748b', l: 'Landmark', f: 'Landmarks', i: '🚉' }
+    landmarks: { c: '#64748b', l: 'Key spot', f: 'Key spots', i: '🚉' }
 };
 function fpHolModal(title, build, okLabel) {
     return new Promise(resolve => {
@@ -10173,14 +10185,14 @@ function fpHolFlightsHtml(h) {
         const fid = fpSafeId(f.id), sel = String(h.flightId) === String(f.id);
         return `<div class="hol-row${sel ? ' done' : ''}">
             <button type="button" class="hol-radio${sel ? ' on' : ''}" role="radio" aria-checked="${sel}" onclick="fpHolPickFlight('${id}','${fid}')" aria-label="Preferred flight: ${escapeToolText(f.carrier || '')}"></button>
-            <div class="hol-row-main"><span class="hol-row-name">${escapeToolText(f.carrier || 'Flight')}</span>${f.price ? `<span class="hol-price">${escapeToolText(f.price)}</span>` : ''}${fpHolLeg('Out', f.outDate, f.outTime, f.outRoute)}${fpHolLeg('Back', f.backDate, f.backTime, f.backRoute)}${f.note ? `<span class="hol-row-note">${escapeToolText(f.note)}</span>` : ''}</div>
-            <button type="button" class="todo-edit-btn" onclick="fpHolEditFlight('${id}','${fid}')" aria-label="Edit flight" title="Edit">✏️</button>
+            <div class="hol-row-main" role="button" tabindex="0" onclick="fpHolEditFlight('${id}','${fid}')" onkeydown="if(event.key==='Enter')fpHolEditFlight('${id}','${fid}')" aria-label="Edit ${escapeToolText(f.carrier || 'travel')}"><span class="hol-row-name">${escapeToolText(f.carrier || 'Flight')}</span>${sel ? '<span class="hol-done-chip">✓ Preferred</span>' : ''}${f.price ? `<span class="hol-price">${escapeToolText(f.price)}</span>` : ''}${fpHolLeg('Out', f.outDate, f.outTime, f.outRoute)}${fpHolLeg('Back', f.backDate, f.backTime, f.backRoute)}${f.note ? `<span class="hol-row-note">${escapeToolText(f.note)}</span>` : ''}</div>
         </div>`;
     }).join('');
     return `<section class="places-scoped-card hol-sec">
-        <div class="places-scoped-title">✈️ Flights${fl.length ? ` <span class="hol-n">${fl.length}</span>` : ''}</div>
-        ${rows || '<p class="tool-note" style="margin:0 0 8px;">Compare specific flights within your dates. Select one to set the trip dates.</p>'}
-        <button type="button" class="hol-hero-add" style="margin:8px 0 0;min-height:48px;" onclick="fpHolEditFlight('${id}','')">+ Add a flight</button>
+        <div class="places-scoped-title">✈️ Travel & flights${fl.length ? ` <span class="hol-n">${fl.length}</span>` : ''}</div>
+        ${fl.length ? '<p class="hol-hint">Select your preferred option · tap a row to edit</p>' : ''}
+        ${rows || '<p class="tool-note" style="margin:0 0 8px;">Compare flights, trains or car hire. Select your preferred one to set the trip dates.</p>'}
+        <button type="button" class="hol-hero-add" style="margin:8px 0 0;min-height:48px;" onclick="fpHolEditFlight('${id}','')">+ Add a flight or other travel</button>
     </section>`;
 }
 async function fpHolEditFlight(hid, fid) {
@@ -10190,7 +10202,7 @@ async function fpHolEditFlight(hid, fid) {
     if (fid && idx < 0) return;
     const c = idx >= 0 ? h.flights[idx] : {};
     const r = await fpDialog.form(c.id ? 'Edit flight' : 'Add a flight', [
-        { key: 'carrier', label: 'Carrier', value: c.carrier || '', maxLength: 60 },
+        { key: 'carrier', label: 'Carrier or travel type (e.g. Ryanair, train, car hire)', value: c.carrier || '', maxLength: 60 },
         { key: 'outDate', label: 'Outbound: date', type: 'date', value: c.outDate || '' },
         { key: 'outTime', label: 'Outbound: departs (optional)', type: 'time', value: c.outTime || '' },
         { key: 'outRoute', label: 'Outbound: route (optional)', value: c.outRoute || '', maxLength: 40 },
@@ -10361,7 +10373,7 @@ async function fpHolMapOpen(hid, focusKey, focusId) {
     };
     const fit = () => { const pts = [...markers.keys()].map(p => [p.it.lat, p.it.lng]); if (pts.length) map.fitBounds(pts, { padding: [40, 40], maxZoom: 15 }); };
     refresh();
-    if (!items.length) { status.textContent = 'Nothing saved yet. Add hotels, sights, food, activities or landmarks first.'; return; }
+    if (!items.length) { status.textContent = 'Nothing saved yet. Add hotels, sights, food, activities or key spots first.'; return; }
     items.forEach(addMarker); fit();
     const focus = focusId ? items.find(p => p.k === focusKey && String(p.it.id) === String(focusId)) : null;
     const todo = items.filter(p => !placed(p) && p.it.geoMiss !== 'v3:' + fpIsoToday());
