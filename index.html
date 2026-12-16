@@ -2505,6 +2505,13 @@ body{padding-bottom:calc(148px + env(safe-area-inset-bottom,0px))}
 html[data-theme="dark"] .fp-fab{color:#0f1719}
 body:has(#view-account.active) .fp-fab{display:none}
 html.fp-kb .fp-fab,html.fp-kb nav.bottom-nav,html.fp-kb .bottom-nav{display:none!important}
+
+/* ===== Dark mode fixes: trip pills and who-is-going chips; no "+" on Places ===== */
+html[data-theme="dark"] .hol-pill,html[data-theme="dark"] .hol-done-chip{background:var(--surface-2,#223137);border-color:var(--border)}
+html[data-theme="dark"] .hol-who-chip{border-color:var(--pc,var(--border))}
+html[data-theme="dark"] .hol-who-chip.on{background:rgba(111,194,200,.22);border-color:var(--accent);color:var(--text)}
+html[data-theme="dark"] .hol-who-chip.on[style]{background:color-mix(in srgb,var(--pc) 32%,transparent);border-color:var(--pc);color:var(--text)}
+body:has(#view-addressbook.active) .fp-fab{display:none}
 </style>
 </head>
 <body>
@@ -5416,7 +5423,7 @@ window.fpApproveJoinRequest=fpApproveJoinRequest;
 
 // VERSION: the ONLY place to change. Bump FP_VERSION for a feature change, and FP_BUILD (date.N) on every delivered file.
 // Both labels (Account card and sign-in screen) are filled from these two values.
-const FP_VERSION='2.68',FP_BUILD='2026-12-16.2';
+const FP_VERSION='2.69',FP_BUILD='2026-12-16.3';
 // ================= Problem log =================
 // Keeps the last 50 problems on this phone. Adults also send a short note (error text and screen name only,
 // never lists, names of entries or email addresses) so the household owner can see what is going wrong.
