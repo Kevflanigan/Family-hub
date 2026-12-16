@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, interactive-widget=resizes-content">
     <title>FamilyPlan — Plan together. Make memories.</title>
     <meta name="theme-color" content="#245b67">
     <link rel="manifest" href="manifest.webmanifest">
@@ -2497,6 +2497,16 @@ html[data-theme="dark"] .hol-thumb,html[data-theme="dark"] .hol-chip,html[data-t
 .fp-family-photo-add:active,.fp-family-photo:active{opacity:.85}
 .fp-family-photo:focus-visible,.fp-family-photo-add:focus-visible{outline:2px solid var(--accent,#2f7d5b);outline-offset:2px}
 html[data-theme="dark"] .hj-item{background:var(--surface-2)!important;border-color:var(--border)}
+
+/* ===== Android: no pull-to-refresh, floating add button, keyboard handling ===== */
+html,body{overscroll-behavior-y:contain}
+body{padding-bottom:calc(148px + env(safe-area-inset-bottom,0px))}
+.fp-fab{position:fixed;right:16px;bottom:calc(64px + env(safe-area-inset-bottom,0px) + 16px);z-index:2400;width:56px;height:56px;border:0;border-radius:50%;display:flex;align-items:center;justify-content:center;background:var(--accent,#245b67);color:#fff;box-shadow:0 8px 22px rgba(0,0,0,.28);cursor:pointer;touch-action:manipulation}
+.fp-fab:active{transform:scale(.94)}
+.fp-fab svg{width:28px;height:28px;stroke:currentColor;fill:none;stroke-width:2.6;stroke-linecap:round}
+html[data-theme="dark"] .fp-fab{color:#0f1719}
+body:has(#view-account.active) .fp-fab{display:none}
+html.fp-kb .fp-fab,html.fp-kb nav.bottom-nav,html.fp-kb .bottom-nav{display:none!important}
 </style>
 </head>
 <body>
@@ -3448,6 +3458,7 @@ html[data-theme="dark"] .hj-item{background:var(--surface-2)!important;border-co
         <button id="nav-btn-monthlybudget" class="nav-item" onclick="showView('monthlybudget', this)"><span class="nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 20V11M12 20V4M19 20v-6"/></svg></span><span>Money</span></button>
         <button id="nav-btn-todo" class="nav-item" onclick="showView('familyhub', this); setFamilyHubView('tasks')"><span class="nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="4" y="3.5" width="16" height="17" rx="2.5"/><path d="m8.5 12 2.3 2.3 4.7-4.8"/></svg></span><span>To-Do</span></button>
     </nav>
+    <button type="button" id="fp-fab" class="fp-fab" aria-label="Add" onclick="toggleQuickAddModal()"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
 
     <!-- Leaflet JS Library for Map -->
     <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" onerror="this.onerror=null;this.src='https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.js';"></script>
@@ -5403,7 +5414,7 @@ window.fpApproveJoinRequest=fpApproveJoinRequest;
 
 // VERSION: the ONLY place to change. Bump FP_VERSION for a feature change, and FP_BUILD (date.N) on every delivered file.
 // Both labels (Account card and sign-in screen) are filled from these two values.
-const FP_VERSION='2.66',FP_BUILD='2026-12-14.3';
+const FP_VERSION='2.67',FP_BUILD='2026-12-16.1';
 // ================= Problem log =================
 // Keeps the last 50 problems on this phone. Adults also send a short note (error text and screen name only,
 // never lists, names of entries or email addresses) so the household owner can see what is going wrong.
@@ -5629,6 +5640,30 @@ if('serviceWorker' in navigator && (location.protocol==='https:'||location.hostn
     }).catch(e=>console.warn('Offline support unavailable:',e));
   });
 }
+/* Android back button: closes the top dialog/sheet first, then returns to Home, then leaves the app */
+window.fpBack=(function(){
+  const layers=[];let busy=0,deferred=0,timer=null;
+  function flush(){clearTimeout(timer);busy=0;while(deferred>0){deferred--;history.pushState({fpLayer:1},'');}}
+  function push(key,close){
+    if(layers.some(l=>l.key===key))return;
+    layers.push({key,close});
+    if(busy)deferred++;else history.pushState({fpLayer:1},'');
+  }
+  function release(key){
+    const i=layers.findIndex(l=>l.key===key);if(i<0)return;
+    const last=i===layers.length-1;layers.splice(i,1);
+    if(!last){return;}
+    if(deferred>0){deferred--;return;}
+    busy++;history.back();
+    clearTimeout(timer);timer=setTimeout(flush,700);
+  }
+  window.addEventListener('popstate',()=>{
+    if(busy){busy--;if(!busy)flush();return;}
+    const top=layers.pop();
+    if(top)top.close();
+  });
+  return {push,release};
+})();
 /* Modals: Escape closes, Tab stays inside, focus goes back to what opened it */
 (function(){
   const closers={
@@ -5645,11 +5680,13 @@ if('serviceWorker' in navigator && (location.protocol==='https:'||location.hostn
   function onOpen(el){
     if(stack.some(x=>x.el===el))return;
     stack.push({el,opener:document.activeElement});
+    window.fpBack.push(el.id,closers[el.id]);
     setTimeout(()=>{if(!el.contains(document.activeElement)){const f=[...el.querySelectorAll(FOCUSABLE)].filter(visible)[0];if(f)f.focus();}},80);
   }
   function onClose(el){
     const i=stack.findIndex(x=>x.el===el);if(i<0)return;
     const opener=stack.splice(i,1)[0].opener;
+    window.fpBack.release(el.id);
     if(opener&&opener!==document.body&&document.contains(opener)&&visible(opener)){try{opener.focus();}catch(e){}}
   }
   const obs=new MutationObserver(list=>list.forEach(m=>{const el=m.target;if(!closers[el.id])return;el.classList.contains('active')?onOpen(el):onClose(el);}));
@@ -5665,6 +5702,27 @@ if('serviceWorker' in navigator && (location.protocol==='https:'||location.hostn
       else if(!e.shiftKey&&(!inside||document.activeElement===last)){e.preventDefault();first.focus();}
     }
   });
+})();
+/* Android: back button for in-app dialogs and tabs, and hide the nav while typing */
+(function(){
+  let n=0;const ids=new WeakMap();
+  const escape=()=>document.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',bubbles:true,cancelable:true}));
+  new MutationObserver(list=>list.forEach(m=>{
+    m.addedNodes.forEach(x=>{if(x.nodeType===1&&x.classList.contains('fp-dialog-backdrop')){const k='dlg'+(++n);ids.set(x,k);window.fpBack.push(k,escape);}});
+    m.removedNodes.forEach(x=>{const k=ids.get(x);if(k)window.fpBack.release(k);});
+  })).observe(document.body,{childList:true});
+  const baseShow=window.showView;
+  window.showView=function(){
+    const r=baseShow.apply(this,arguments);
+    const v=document.querySelector('.view.active');
+    if(v&&v.id!=='view-dashboard')window.fpBack.push('view',()=>baseShow('dashboard',document.getElementById('nav-btn-home')));
+    else window.fpBack.release('view');
+    return r;
+  };
+  const TYPING='input:not([type=checkbox]):not([type=radio]):not([type=button]):not([type=submit]):not([type=file]):not([type=range]):not([type=color]):not([type=date]):not([type=time]):not([type=datetime-local]):not([type=month]),textarea';
+  let kt=null;
+  document.addEventListener('focusin',e=>{if(e.target.matches&&e.target.matches(TYPING)){clearTimeout(kt);document.documentElement.classList.add('fp-kb');}});
+  document.addEventListener('focusout',()=>{clearTimeout(kt);kt=setTimeout(()=>document.documentElement.classList.remove('fp-kb'),150);});
 })();
 /* Accessible names for unlabeled fields/buttons, and theme-colour + offline handling */
 (function(){
